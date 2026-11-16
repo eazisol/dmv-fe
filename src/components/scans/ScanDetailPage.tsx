@@ -1,10 +1,12 @@
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Loader2, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { FormPageCard } from "@/components/FormPageCard";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Can, RequirePermission } from "@/components/Permission";
 import { scanModuleConfig as cfg } from "@/lib/scan-module";
 import {
@@ -17,27 +19,62 @@ import { notifyApiError, type ApiError } from "@/lib/api/axios";
 import { formatDateTime } from "@/lib/module-ui";
 import { cn } from "@/lib/utils";
 
+type FieldKey = keyof ApiReg397Fields;
+
 function dash(value: string | boolean | null | undefined) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   const trimmed = value?.trim();
   return trimmed ? trimmed : "—";
 }
 
+function cloneFields(fields: ApiReg397Fields | null | undefined): ApiReg397Fields {
+  return structuredClone(fields ?? ({} as ApiReg397Fields));
+}
+
 function Field({
   label,
   value,
   mono = false,
+  editing = false,
+  kind = "text",
+  onChange,
 }: {
   label: string;
   value: string | boolean | null | undefined;
   mono?: boolean;
+  editing?: boolean;
+  kind?: "text" | "bool";
+  onChange?: (value: string | boolean | null) => void;
 }) {
   return (
     <div className="min-w-0 space-y-1">
       <div className="text-[12px] font-semibold tracking-wide text-muted-foreground">{label}</div>
-      <div className={cn("text-sm text-foreground break-words", mono && "font-mono text-xs")}>
-        {dash(value)}
-      </div>
+      {editing ? (
+        kind === "bool" ? (
+          <select
+            className="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
+            value={value === true ? "yes" : value === false ? "no" : ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange?.(v === "yes" ? true : v === "no" ? false : null);
+            }}
+          >
+            <option value="">—</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        ) : (
+          <Input
+            value={typeof value === "string" ? value : value == null ? "" : String(value)}
+            className={cn(mono && "font-mono text-xs")}
+            onChange={(e) => onChange?.(e.target.value)}
+          />
+        )
+      ) : (
+        <div className={cn("text-sm text-foreground break-words", mono && "font-mono text-xs")}>
+          {dash(value)}
+        </div>
+      )}
     </div>
   );
 }
@@ -57,66 +94,159 @@ function Section({
   );
 }
 
-function FieldsView({ fields }: { fields: ApiReg397Fields }) {
+function FieldsView({
+  fields,
+  editing,
+  onChange,
+}: {
+  fields: ApiReg397Fields | null | undefined;
+  editing: boolean;
+  onChange: (key: FieldKey, value: string | boolean | null) => void;
+}) {
+  const f = fields ?? ({} as ApiReg397Fields);
+  const text = (key: FieldKey, label: string, mono = false) => (
+    <Field
+      label={label}
+      value={f[key] as string | null | undefined}
+      mono={mono}
+      editing={editing}
+      onChange={(v) => onChange(key, typeof v === "string" ? v : v == null ? null : String(v))}
+    />
+  );
+  const bool = (key: FieldKey, label: string) => (
+    <Field
+      label={label}
+      value={(f[key] as boolean | null | undefined) ?? false}
+      editing={editing}
+      kind="bool"
+      onChange={(v) => onChange(key, v)}
+    />
+  );
+
   return (
     <div className="space-y-4">
       <Section title="Vehicle & sale dates">
-        <Field label="Date first sold as new" value={fields.dateFirstSoldAsNew} />
-        <Field label="Date first operated" value={fields.dateFirstOperated} />
-        <Field label="Temporary license plate" value={fields.temporaryLicensePlate} mono />
-        <Field label="NRM / IND" value={fields.nrmInd} />
-        <Field label="Make" value={fields.make} />
-        <Field label="Year model" value={fields.yearModel} />
-        <Field label="Body type" value={fields.bodyType} />
-        <Field label="Motive power" value={fields.motivePower} />
-        <Field label="Number of axles" value={fields.numberOfAxles} />
-        <Field label="Unladen weight" value={fields.unladenWeight} />
-        <Field label="VIN" value={fields.vin} mono />
-        <Field label="M/C engine / additional ID" value={fields.motorcycleEngineNumber} />
-        <Field label="OHV/MC dealers only" value={fields.ohvMcDealersOnly} />
-        <Field label="Length (in)" value={fields.lengthInches} />
-        <Field label="Width (in)" value={fields.widthInches} />
-        <Field label="GVWR" value={fields.gvwr} />
-        <Field label="County of residence" value={fields.countyOfResidence} />
+        {text("dateFirstSoldAsNew", "Date first sold as new")}
+        {text("dateFirstOperated", "Date first operated")}
+        {text("temporaryLicensePlate", "Temporary license plate", true)}
+        {bool("nrmInd", "NRM / IND")}
+        {text("make", "Make")}
+        {text("yearModel", "Year")}
+        {text("model", "Model")}
+        {text("bodyType", "Body type")}
+        {text("motivePower", "Motive power")}
+        {text("numberOfAxles", "Number of axles")}
+        {text("unladenWeight", "Unladen weight")}
+        {text("vin", "VIN", true)}
+        {text("motorcycleEngineNumber", "M/C engine / additional ID")}
+        {text("ohvMcDealersOnly", "OHV/MC dealers only")}
+        {bool("ohvOnHighwaySelected", "On-Highway")}
+        {bool("ohvOffHighwaySelected", "Off-Highway")}
+        {text("lengthInches", "Length (in)")}
+        {text("widthInches", "Width (in)")}
+        {text("gvwr", "GVWR")}
+        {text("countyOfResidence", "County of residence")}
       </Section>
 
       <Section title="Sold to / owner">
-        <Field label="Buyer full name" value={fields.buyerFullName} />
-        <Field label="AND / OR" value={fields.coOwnerAndOr} />
-        <Field label="Equipment number" value={fields.equipmentNumber} />
-        <Field label="Driver license / ID" value={fields.driverLicenseOrId} mono />
-        <Field label="DL state" value={fields.driverLicenseState} />
-        <Field label="Physical address" value={fields.purchaserPhysicalAddress} />
-        <Field label="Mailing address" value={fields.purchaserMailingAddress} />
-        <Field label="Lienholder / legal owner" value={fields.lienholderOrLegalOwner} />
-        <Field label="Lienholder address" value={fields.lienholderAddress} />
-        <Field label="Electronic lienholder ID" value={fields.electronicLienholderId} mono />
-        <Field label="Sold-to date" value={fields.soldToDate} />
-        <Field label="Buyer signature present" value={fields.buyerSignaturePresent} />
+        {text("buyerFullName", "Buyer full name")}
+        {text("coOwnerAndOr", "AND / OR")}
+        {text("equipmentNumber", "Equipment number")}
+        {text("driverLicenseOrId", "Driver license / ID", true)}
+        {text("driverLicenseState", "DL state")}
+        {text("purchaserPhysicalAddress", "Physical address")}
+        {text("purchaserMailingAddress", "Mailing address")}
+        {text(
+          "lesseeAddress",
+          "Lessee address — required when different from registered owner above",
+        )}
+        {bool(
+          "passengerVehicleForHire",
+          "If a passenger vehicle, will it be used for hire or to provide a service of transporting passengers in conjunction with a business?",
+        )}
+        {text("lienholderOrLegalOwner", "Lienholder / legal owner")}
+        {text("lienholderAddress", "Lienholder address")}
+        {text("electronicLienholderId", "Electronic lienholder ID", true)}
+        {text("soldToDate", "Sold-to date")}
+        {bool("buyerSignaturePresent", "Buyer signature present")}
       </Section>
 
       <Section title="Certificate of cost">
-        <Field label="Cost line (1A / 1B)" value={fields.costLine} />
-        <Field label="Date purchased / acquired" value={fields.datePurchasedAcquired} />
-        <Field label="Cost amount" value={fields.costAmount} />
+        {text("costLine", "Cost line")}
+        {bool("costCompleteVehicleSelected", "A — Complete vehicle")}
+        {bool("costChassisOnlySelected", "A — Chassis only")}
+        {bool("costCabAndChassisSelected", "A — Cab and chassis")}
+        {bool(
+          "costLineBSelected",
+          "B — Cost of trailer coach including all permanently attached items (wall-to-wall carpeting, factory air conditioning, built-in appliances, etc.)",
+        )}
+        {text("datePurchasedAcquired", "Date purchased / acquired")}
+        {text("costAmount", "Cost amount")}
       </Section>
 
       <Section title="Odometer disclosure">
-        <Field label="Odometer reading" value={fields.odometerReading} />
-        <Field label="Dealer number" value={fields.dealerNumber} />
-        <Field label="Date" value={fields.odometerDate} />
-        <Field label="Buyer printed name" value={fields.buyerPrintedName} />
-        <Field label="Buyer signature present" value={fields.buyerOdometerSignaturePresent} />
-        <Field label="Seller printed name" value={fields.sellerPrintedName} />
-        <Field label="Seller address" value={fields.sellerAddress} />
-        <Field label="Seller signature present" value={fields.sellerOdometerSignaturePresent} />
+        {text("odometerReading", "Odometer reading")}
+        {bool("odometerNotActualMileage", "WARNING — ☐ is NOT the actual mileage")}
+        {bool(
+          "odometerExceedsMechanicalLimits",
+          "WARNING — ☐ Mileage EXCEEDS the odometer mechanical limits",
+        )}
+        {text("dealerNumber", "Dealer number")}
+        {text("sellerPermitNumber", "Seller's permit number")}
+        {text("odometerDate", "Date")}
+        {text("buyerPrintedName", "Buyer printed name")}
+        {text("buyerAddress", "Buyer address")}
+        {bool("buyerOdometerSignaturePresent", "Buyer signature present")}
+        {text("sellerPrintedName", "Seller printed name")}
+        {text("sellerAddress", "Seller address")}
+        {bool("sellerOdometerSignaturePresent", "Seller signature present")}
       </Section>
 
-      <Section title="Commercial / dealer">
-        <Field label="Unladen weight certificate" value={fields.unladenWeightCertificate} />
-        <Field label="Dealer certification completed" value={fields.dealerCertificationCompleted} />
-      </Section>
+      <EvidenceSection evidence={f.evidence} />
     </div>
+  );
+}
+
+function EvidenceSection({
+  evidence,
+}: {
+  evidence: ApiReg397Fields["evidence"];
+}) {
+  const items = evidence ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section className="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
+      <h3 className="font-display text-base font-semibold">Signatures &amp; evidence</h3>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => {
+          const url = resolveUploadUrl(item.imagePath);
+          return (
+            <div key={item.key || item.title || item.imagePath} className="min-w-0 space-y-2">
+              <div className="text-[12px] font-semibold tracking-wide text-muted-foreground">
+                {item.title || `${item.role} ${item.kind}`.trim()}
+              </div>
+              <div className="overflow-hidden rounded-md border bg-muted/30">
+                {url ? (
+                  <img
+                    src={url}
+                    alt={item.title || item.kind || "Evidence"}
+                    className="mx-auto max-h-40 w-full object-contain bg-white p-2"
+                  />
+                ) : (
+                  <div className="px-3 py-6 text-center text-sm text-muted-foreground">—</div>
+                )}
+              </div>
+              {(item.role || item.kind) && (
+                <div className="text-[11px] text-muted-foreground">
+                  {[item.role, item.kind].filter(Boolean).join(" · ")}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -134,6 +264,17 @@ export function ScanDetailPage() {
     mutationFn: () => documentScansService.rescan(id),
     onSuccess: (res) => {
       toast.success(res.message || "Document rescanned");
+      if (res.data) {
+        queryClient.setQueryData([...cfg.queryKey, id], res.data);
+      }
+      void queryClient.invalidateQueries({ queryKey: cfg.queryKey });
+    },
+  });
+
+  const saveFieldsMutation = useMutation({
+    mutationFn: (fields: ApiReg397Fields) => documentScansService.updateFields(id, fields),
+    onSuccess: (res) => {
+      toast.success(res.message || "Scan fields updated");
       if (res.data) {
         queryClient.setQueryData([...cfg.queryKey, id], res.data);
       }
@@ -176,11 +317,21 @@ export function ScanDetailPage() {
           <ScanDetailBody
             scan={data}
             rescanning={rescanMutation.isPending}
+            saving={saveFieldsMutation.isPending}
             onRescan={async () => {
               try {
                 await rescanMutation.mutateAsync();
               } catch (err) {
                 notifyApiError(err, "Failed to rescan document");
+              }
+            }}
+            onSaveFields={async (fields) => {
+              try {
+                await saveFieldsMutation.mutateAsync(fields);
+                return true;
+              } catch (err) {
+                notifyApiError(err, "Failed to save scan fields");
+                return false;
               }
             }}
           />
@@ -193,15 +344,50 @@ export function ScanDetailPage() {
 function ScanDetailBody({
   scan,
   rescanning,
+  saving,
   onRescan,
+  onSaveFields,
 }: {
   scan: ApiDocumentScan;
   rescanning: boolean;
+  saving: boolean;
   onRescan: () => Promise<void>;
+  onSaveFields: (fields: ApiReg397Fields) => Promise<boolean>;
 }) {
   const [showOcr, setShowOcr] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ApiReg397Fields>(() => cloneFields(scan.fields));
   const previewUrl = resolveUploadUrl(scan.previewImagePath);
   const fileUrl = resolveUploadUrl(scan.filePath);
+
+  useEffect(() => {
+    if (!editing) {
+      setDraft(cloneFields(scan.fields));
+    }
+  }, [scan.fields, editing]);
+
+  const setField = (key: FieldKey, value: string | boolean | null) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const exitEdit = () => {
+    setDraft(cloneFields(scan.fields));
+    setEditing(false);
+  };
+
+  const handleToggleEdit = (next: boolean) => {
+    if (next) {
+      setDraft(cloneFields(scan.fields));
+      setEditing(true);
+      return;
+    }
+    exitEdit();
+  };
+
+  const handleSave = async () => {
+    const ok = await onSaveFields(draft);
+    if (ok) setEditing(false);
+  };
 
   return (
     <>
@@ -212,16 +398,40 @@ function ScanDetailBody({
         } of ${scan.sourcePageCount} · ${formatDateTime(scan.createdDate)}`}
         maxWidth="max-w-5xl"
         headerActions={
-          <Can route={cfg.permissionRoute} action="modify">
-            <Button size="sm" disabled={rescanning} onClick={() => void onRescan()}>
-              {rescanning ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ScanLine className="h-4 w-4" />
-              )}
-              {rescanning ? "Rescanning…" : "Rescan"}
-            </Button>
-          </Can>
+          <div className="flex flex-wrap items-center gap-2">
+            <Can route={cfg.permissionRoute} action="modify">
+              <div className="flex items-center gap-2 rounded-md border px-2.5 py-1.5">
+                <span className="text-xs font-medium text-muted-foreground">Edit fields</span>
+                <Switch
+                  checked={editing}
+                  disabled={rescanning || saving}
+                  onCheckedChange={handleToggleEdit}
+                />
+              </div>
+            </Can>
+            {editing ? (
+              <>
+                <Button size="sm" variant="outline" disabled={saving} onClick={exitEdit}>
+                  Cancel
+                </Button>
+                <Button size="sm" disabled={saving} onClick={() => void handleSave()}>
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {saving ? "Saving…" : "Save"}
+                </Button>
+              </>
+            ) : (
+              <Can route={cfg.permissionRoute} action="modify">
+                <Button size="sm" disabled={rescanning} onClick={() => void onRescan()}>
+                  {rescanning ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ScanLine className="h-4 w-4" />
+                  )}
+                  {rescanning ? "Rescanning…" : "Rescan"}
+                </Button>
+              </Can>
+            )}
+          </div>
         }
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -231,6 +441,11 @@ function ScanDetailBody({
           <span className="rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {scan.documentType}
           </span>
+          {editing ? (
+            <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900">
+              Editing
+            </span>
+          ) : null}
           {fileUrl ? (
             <Button size="sm" variant="outline" asChild>
               <a href={fileUrl} target="_blank" rel="noreferrer">
@@ -268,7 +483,11 @@ function ScanDetailBody({
           </div>
         ) : null}
 
-        <FieldsView fields={scan.fields} />
+        <FieldsView
+          fields={editing ? draft : scan.fields}
+          editing={editing}
+          onChange={setField}
+        />
       </FormPageCard>
     </>
   );

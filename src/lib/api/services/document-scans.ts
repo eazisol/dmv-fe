@@ -10,6 +10,7 @@ export interface ApiReg397Fields {
   nrmInd: boolean | null;
   make: string | null;
   yearModel: string | null;
+  model: string | null;
   bodyType: string | null;
   motivePower: string | null;
   numberOfAxles: string | null;
@@ -28,24 +29,45 @@ export interface ApiReg397Fields {
   driverLicenseState: string | null;
   purchaserPhysicalAddress: string | null;
   purchaserMailingAddress: string | null;
+  lesseeAddress: string | null;
+  passengerVehicleForHire: boolean | null;
   lienholderOrLegalOwner: string | null;
   lienholderAddress: string | null;
   electronicLienholderId: string | null;
   soldToDate: string | null;
   buyerSignaturePresent: boolean | null;
   costLine: string | null;
+  costLineAOption: string | null;
+  costCompleteVehicleSelected: boolean | null;
+  costChassisOnlySelected: boolean | null;
+  costCabAndChassisSelected: boolean | null;
+  costLineBSelected: boolean | null;
+  costLineBDescription: string | null;
   datePurchasedAcquired: string | null;
   costAmount: string | null;
   odometerReading: string | null;
+  odometerNotActualMileage: boolean | null;
+  odometerExceedsMechanicalLimits: boolean | null;
   dealerNumber: string | null;
+  sellerPermitNumber: string | null;
   odometerDate: string | null;
   buyerPrintedName: string | null;
+  buyerAddress: string | null;
   buyerOdometerSignaturePresent: boolean | null;
   sellerPrintedName: string | null;
   sellerAddress: string | null;
   sellerOdometerSignaturePresent: boolean | null;
-  unladenWeightCertificate: string | null;
-  dealerCertificationCompleted: boolean | null;
+  ohvOnHighwaySelected: boolean | null;
+  ohvOffHighwaySelected: boolean | null;
+  evidence: ApiDocumentEvidence[] | null;
+}
+
+export interface ApiDocumentEvidence {
+  key: string;
+  title: string;
+  role: string;
+  kind: string;
+  imagePath: string;
 }
 
 export interface ApiDocumentScanListItem {
@@ -119,6 +141,9 @@ export const documentScansService = {
     http.post<ApiEnvelope<ApiDocumentScan>>(`DocumentScans/${id}/rescan`, undefined, {
       timeout: 120_000,
     }),
+
+  updateFields: (id: string, fields: ApiReg397Fields) =>
+    http.put<ApiEnvelope<ApiDocumentScan>>(`DocumentScans/${id}/fields`, fields),
 
   remove: (id: string) => http.delete<ApiEnvelope<null>>(`DocumentScans/${id}`),
 };

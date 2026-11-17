@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BrandingRouteImport } from './routes/branding'
+import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DealsRouteImport } from './routes/deals'
 import { Route as EmailSmtpRouteImport } from './routes/email-smtp'
 import { Route as ForbiddenRouteImport } from './routes/forbidden'
@@ -26,6 +27,9 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SystemConfigRouteImport } from './routes/system-config'
 import { Route as UsersRouteImport } from './routes/users'
+import { Route as CustomersIndexRouteImport } from './routes/customers.index'
+import { Route as CustomersIdRouteImport } from './routes/customers.$id'
+import { Route as CustomersNewRouteImport } from './routes/customers.new'
 import { Route as DealsIndexRouteImport } from './routes/deals.index'
 import { Route as DealsIdRouteImport } from './routes/deals.$id'
 import { Route as DealsNewRouteImport } from './routes/deals.new'
@@ -51,6 +55,11 @@ const IndexRoute = IndexRouteImport.update({
 const BrandingRoute = BrandingRouteImport.update({
   id: '/branding',
   path: '/branding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomersRoute = CustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DealsRoute = DealsRouteImport.update({
@@ -127,6 +136,21 @@ const UsersRoute = UsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => rootRouteImport,
+} as any)
+const CustomersIndexRoute = CustomersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CustomersRoute,
+} as any)
+const CustomersIdRoute = CustomersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => CustomersRoute,
+} as any)
+const CustomersNewRoute = CustomersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => CustomersRoute,
 } as any)
 const DealsIndexRoute = DealsIndexRouteImport.update({
   id: '/',
@@ -212,6 +236,7 @@ const UsersNewRoute = UsersNewRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/branding': typeof BrandingRoute
+  '/customers': typeof CustomersRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
   '/email-smtp': typeof EmailSmtpRoute
   '/forbidden': typeof ForbiddenRoute
@@ -227,6 +252,8 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/system-config': typeof SystemConfigRouteWithChildren
   '/users': typeof UsersRouteWithChildren
+  '/customers/$id': typeof CustomersIdRoute
+  '/customers/new': typeof CustomersNewRoute
   '/deals/$id': typeof DealsIdRoute
   '/deals/new': typeof DealsNewRoute
   '/scans/$id': typeof ScansIdRoute
@@ -238,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/system-config/user-types': typeof SystemConfigUserTypesRoute
   '/users/$id': typeof UsersIdRoute
   '/users/new': typeof UsersNewRoute
+  '/customers/': typeof CustomersIndexRoute
   '/deals/': typeof DealsIndexRoute
   '/scans/': typeof ScansIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -257,6 +285,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/roles': typeof RolesRoute
   '/signin': typeof SigninRoute
+  '/customers/$id': typeof CustomersIdRoute
+  '/customers/new': typeof CustomersNewRoute
   '/deals/$id': typeof DealsIdRoute
   '/deals/new': typeof DealsNewRoute
   '/scans/$id': typeof ScansIdRoute
@@ -268,6 +298,7 @@ export interface FileRoutesByTo {
   '/system-config/user-types': typeof SystemConfigUserTypesRoute
   '/users/$id': typeof UsersIdRoute
   '/users/new': typeof UsersNewRoute
+  '/customers': typeof CustomersIndexRoute
   '/deals': typeof DealsIndexRoute
   '/scans': typeof ScansIndexRoute
   '/settings': typeof SettingsIndexRoute
@@ -278,6 +309,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/branding': typeof BrandingRoute
+  '/customers': typeof CustomersRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
   '/email-smtp': typeof EmailSmtpRoute
   '/forbidden': typeof ForbiddenRoute
@@ -293,6 +325,8 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/system-config': typeof SystemConfigRouteWithChildren
   '/users': typeof UsersRouteWithChildren
+  '/customers/$id': typeof CustomersIdRoute
+  '/customers/new': typeof CustomersNewRoute
   '/deals/$id': typeof DealsIdRoute
   '/deals/new': typeof DealsNewRoute
   '/scans/$id': typeof ScansIdRoute
@@ -304,6 +338,7 @@ export interface FileRoutesById {
   '/system-config/user-types': typeof SystemConfigUserTypesRoute
   '/users/$id': typeof UsersIdRoute
   '/users/new': typeof UsersNewRoute
+  '/customers/': typeof CustomersIndexRoute
   '/deals/': typeof DealsIndexRoute
   '/scans/': typeof ScansIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -315,6 +350,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/branding'
+    | '/customers'
     | '/deals'
     | '/email-smtp'
     | '/forbidden'
@@ -330,6 +366,8 @@ export interface FileRouteTypes {
     | '/signin'
     | '/system-config'
     | '/users'
+    | '/customers/$id'
+    | '/customers/new'
     | '/deals/$id'
     | '/deals/new'
     | '/scans/$id'
@@ -341,6 +379,7 @@ export interface FileRouteTypes {
     | '/system-config/user-types'
     | '/users/$id'
     | '/users/new'
+    | '/customers/'
     | '/deals/'
     | '/scans/'
     | '/settings/'
@@ -360,6 +399,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/roles'
     | '/signin'
+    | '/customers/$id'
+    | '/customers/new'
     | '/deals/$id'
     | '/deals/new'
     | '/scans/$id'
@@ -371,6 +412,7 @@ export interface FileRouteTypes {
     | '/system-config/user-types'
     | '/users/$id'
     | '/users/new'
+    | '/customers'
     | '/deals'
     | '/scans'
     | '/settings'
@@ -380,6 +422,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/branding'
+    | '/customers'
     | '/deals'
     | '/email-smtp'
     | '/forbidden'
@@ -395,6 +438,8 @@ export interface FileRouteTypes {
     | '/signin'
     | '/system-config'
     | '/users'
+    | '/customers/$id'
+    | '/customers/new'
     | '/deals/$id'
     | '/deals/new'
     | '/scans/$id'
@@ -406,6 +451,7 @@ export interface FileRouteTypes {
     | '/system-config/user-types'
     | '/users/$id'
     | '/users/new'
+    | '/customers/'
     | '/deals/'
     | '/scans/'
     | '/settings/'
@@ -416,6 +462,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BrandingRoute: typeof BrandingRoute
+  CustomersRoute: typeof CustomersRouteWithChildren
   DealsRoute: typeof DealsRouteWithChildren
   EmailSmtpRoute: typeof EmailSmtpRoute
   ForbiddenRoute: typeof ForbiddenRoute
@@ -447,6 +494,13 @@ declare module '@tanstack/react-router' {
       path: '/branding'
       fullPath: '/branding'
       preLoaderRoute: typeof BrandingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customers': {
+      id: '/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof CustomersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deals': {
@@ -553,6 +607,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/users'
       preLoaderRoute: typeof UsersRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/customers/': {
+      id: '/customers/'
+      path: '/'
+      fullPath: '/customers/'
+      preLoaderRoute: typeof CustomersIndexRouteImport
+      parentRoute: typeof CustomersRoute
+    }
+    '/customers/$id': {
+      id: '/customers/$id'
+      path: '/$id'
+      fullPath: '/customers/$id'
+      preLoaderRoute: typeof CustomersIdRouteImport
+      parentRoute: typeof CustomersRoute
+    }
+    '/customers/new': {
+      id: '/customers/new'
+      path: '/new'
+      fullPath: '/customers/new'
+      preLoaderRoute: typeof CustomersNewRouteImport
+      parentRoute: typeof CustomersRoute
     }
     '/deals/': {
       id: '/deals/'
@@ -669,6 +744,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface CustomersRouteChildren {
+  CustomersIdRoute: typeof CustomersIdRoute
+  CustomersNewRoute: typeof CustomersNewRoute
+  CustomersIndexRoute: typeof CustomersIndexRoute
+}
+
+const CustomersRouteChildren: CustomersRouteChildren = {
+  CustomersIdRoute: CustomersIdRoute,
+  CustomersNewRoute: CustomersNewRoute,
+  CustomersIndexRoute: CustomersIndexRoute,
+}
+
+const CustomersRouteWithChildren = CustomersRoute._addFileChildren(
+  CustomersRouteChildren,
+)
+
 interface DealsRouteChildren {
   DealsIdRoute: typeof DealsIdRoute
   DealsNewRoute: typeof DealsNewRoute
@@ -748,6 +839,7 @@ const UsersRouteWithChildren = UsersRoute._addFileChildren(UsersRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BrandingRoute: BrandingRoute,
+  CustomersRoute: CustomersRouteWithChildren,
   DealsRoute: DealsRouteWithChildren,
   EmailSmtpRoute: EmailSmtpRoute,
   ForbiddenRoute: ForbiddenRoute,

@@ -31,9 +31,9 @@ export const appConfig = {
   /**
    * Default API base. Prefer `VITE_API_BASE_URL` in `.env`.
    */
-  // apiBaseUrl: env("VITE_API_BASE_URL", "https://dmv.yehtohoga.com/api/"),
+   apiBaseUrl: env("VITE_API_BASE_URL", "https://be.dmv.yehtohoga.com/api/"),
   // apiBaseUrl: env("VITE_API_BASE_URL", "http://localhost:5179/api/"),
-  apiBaseUrl: env("VITE_API_BASE_URL", "http://192.168.18.228:5179/api/"),
+  //apiBaseUrl: env("VITE_API_BASE_URL", "http://192.168.18.228:5179/api/"),
   /** Post-login home / bootstrap fallback. */
   defaultHomePath: env("VITE_DEFAULT_HOME_PATH", "/"),
 } as const;

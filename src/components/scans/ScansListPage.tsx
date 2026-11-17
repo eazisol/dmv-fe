@@ -12,14 +12,65 @@ import {
   type DataTableColumn,
   type DataTableRowAction,
 } from "@/components/data-table";
+import {
+  SearchableSelect,
+  type SearchableSelectOption,
+} from "@/components/form";
 import { scanModuleConfig as cfg } from "@/lib/scan-module";
 import {
   documentScansService,
   type ApiDocumentScanListItem,
 } from "@/lib/api/services/document-scans";
+import {
+  customersService,
+  customerDisplayName,
+} from "@/lib/api/services/customers";
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
+import { DROPDOWN_FETCH_SIZE } from "@/lib/dropdown-fetch";
 import { formatDateTime } from "@/lib/module-ui";
 import { cn } from "@/lib/utils";
+
+async function fetchCustomerFilterOptions(search: string): Promise<SearchableSelectOption[]> {
+  const res = await customersService.list({
+    page: 1,
+    pageSize: DROPDOWN_FETCH_SIZE,
+    search,
+  });
+  return (res.data?.items ?? []).map((row) => ({
+    value: row.id,
+    label: `${customerDisplayName(row)} (${row.customerNumber})`,
+  }));
+}
+
+function ScansCustomerFilter({
+  customerId,
+  customerLabel,
+  onCustomerChange,
+}: {
+  customerId: string;
+  customerLabel: string | null;
+  onCustomerChange: (id: string, label: string | null) => void;
+}) {
+  return (
+    <SearchableSelect
+      value={customerId}
+      onValueChange={(value) => {
+        if (!value) onCustomerChange("", null);
+      }}
+      onSelect={(option) => onCustomerChange(option.value, option.label)}
+      queryKey={["customers", "scan-filter"]}
+      fetchOptions={fetchCustomerFilterOptions}
+      selectedLabel={customerLabel}
+      emptyOption={{ value: "", label: "All customers" }}
+      placeholder="All customers"
+      searchPlaceholder="Search customers…"
+      aria-label="Filter by customer"
+      className="w-full min-w-[12rem] sm:w-64"
+      clearable={Boolean(customerId)}
+      clearLabel="All customers"
+    />
+  );
+}
 
 function StatusBadge({ status }: { status: string }) {
   const tone =
@@ -48,14 +99,24 @@ export function ScansListPage() {
   const canDelete = usePermission({ route: cfg.permissionRoute, action: "delete" });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [customerId, setCustomerId] = useState("");
+  const [customerLabel, setCustomerLabel] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<ApiDocumentScanListItem | null>(null);
   const { searchInput, setSearchInput, search, clearSearch } = useDebouncedSearch({
     onPageReset: () => setPage(1),
   });
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: [...cfg.queryKey, { page, pageSize, search }],
-    queryFn: async () => (await documentScansService.list({ page, pageSize, search })).data,
+    queryKey: [...cfg.queryKey, { page, pageSize, search, customerId }],
+    queryFn: async () =>
+      (
+        await documentScansService.list({
+          page,
+          pageSize,
+          search,
+          customerId: customerId || undefined,
+        })
+      ).data,
     placeholderData: keepPreviousData,
   });
 
@@ -103,11 +164,22 @@ export function ScansListPage() {
         ),
       },
       {
-        id: "buyer",
-        header: "Buyer",
+        id: "customer",
+        header: "Customer",
         truncate: true,
-        width: "16%",
-        cell: (row) => row.buyerName || "—",
+        width: "14%",
+        cell: (row) =>
+          row.customerId ? (
+            <Link
+              to="/customers/$id"
+              params={{ id: row.customerId }}
+              className="underline-offset-2 hover:underline"
+            >
+              {row.customerName || row.customerNumber || "Customer"}
+            </Link>
+          ) : (
+            row.buyerName || "—"
+          ),
       },
       {
         id: "vin",
@@ -161,7 +233,14 @@ export function ScansListPage() {
     [canDelete, navigate],
   );
 
-  const hasActiveFilters = Boolean(search);
+  const hasActiveFilters = Boolean(search) || Boolean(customerId);
+
+  function clearFilters() {
+    clearSearch();
+    setCustomerId("");
+    setCustomerLabel(null);
+    setPage(1);
+  }
 
   return (
     <RequirePermission route={cfg.permissionRoute} action="read">
@@ -228,21 +307,27 @@ export function ScansListPage() {
             placeholder: cfg.labels.searchPlaceholder,
             "aria-label": `Search ${cfg.labels.itemLabel}`,
           }}
+          filters={
+            <ScansCustomerFilter
+              customerId={customerId}
+              customerLabel={customerLabel}
+              onCustomerChange={(id, label) => {
+                setCustomerId(id);
+                setCustomerLabel(label);
+                setPage(1);
+              }}
+            />
+          }
           emptyState={{
             title: cfg.labels.emptyTitle,
-            description: canModify
-              ? "Scan a REG 397 (new vehicle registration) PDF to add the first entry."
-              : "No scans match your filters.",
+            description: hasActiveFilters
+              ? "No scans match your search or customer filter."
+              : canModify
+                ? "Scan a REG 397 (new vehicle registration) PDF to add the first entry."
+                : "No scans match your filters.",
             action: hasActiveFilters ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  clearSearch();
-                  setPage(1);
-                }}
-              >
-                Clear search
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                Clear filters
               </Button>
             ) : canModify ? (
               <Button size="sm" disabled={scanMutation.isPending} onClick={() => fileRef.current?.click()}>

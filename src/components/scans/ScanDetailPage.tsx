@@ -357,7 +357,6 @@ function ScanDetailBody({
   const [showOcr, setShowOcr] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ApiReg397Fields>(() => cloneFields(scan.fields));
-  const previewUrl = resolveUploadUrl(scan.previewImagePath);
   const fileUrl = resolveUploadUrl(scan.filePath);
 
   useEffect(() => {
@@ -441,6 +440,15 @@ function ScanDetailBody({
           <span className="rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {scan.documentType}
           </span>
+          {scan.customerId ? (
+            <Link
+              to="/customers/$id"
+              params={{ id: scan.customerId }}
+              className="rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground underline-offset-2 hover:underline"
+            >
+              {scan.customerName || scan.customerNumber || "Customer"}
+            </Link>
+          ) : null}
           {editing ? (
             <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900">
               Editing
@@ -461,26 +469,10 @@ function ScanDetailBody({
           ) : null}
         </div>
 
-        {scan.extractionNotes ? (
-          <p className="mb-4 whitespace-pre-wrap rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-            {scan.extractionNotes}
-          </p>
-        ) : null}
-
         {showOcr && scan.rawOcrText ? (
           <pre className="mb-4 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
             {scan.rawOcrText}
           </pre>
-        ) : null}
-
-        {previewUrl ? (
-          <div className="mb-6 overflow-hidden rounded-lg border bg-muted/30">
-            <img
-              src={`${previewUrl}${previewUrl.includes("?") ? "&" : "?"}v=${encodeURIComponent(scan.editDate ?? scan.createdDate)}`}
-              alt="Scan preview"
-              className="mx-auto max-h-[480px] w-auto max-w-full object-contain"
-            />
-          </div>
         ) : null}
 
         <FieldsView

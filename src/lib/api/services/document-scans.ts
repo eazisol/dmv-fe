@@ -80,6 +80,9 @@ export interface ApiDocumentScanListItem {
   buyerName: string | null;
   make: string | null;
   modelYear: string | null;
+  customerId: string | null;
+  customerName: string | null;
+  customerNumber: string | null;
   sourcePageStart: number;
   sourcePageEnd: number;
   createdDate: string;
@@ -100,6 +103,9 @@ export interface ApiDocumentScan {
   buyerName: string | null;
   make: string | null;
   modelYear: string | null;
+  customerId: string | null;
+  customerName: string | null;
+  customerNumber: string | null;
   extractionNotes: string | null;
   rawOcrText: string | null;
   fields: ApiReg397Fields;
@@ -116,22 +122,30 @@ export function resolveUploadUrl(path: string | null | undefined): string {
 }
 
 export const documentScansService = {
-  list: (params: { page: number; pageSize: number; search?: string; status?: string }) =>
+  list: (params: {
+    page: number;
+    pageSize: number;
+    search?: string;
+    status?: string;
+    customerId?: string;
+  }) =>
     http.get<ApiEnvelope<PagedResult<ApiDocumentScanListItem>>>("DocumentScans", {
       params: {
         Page: params.page,
         PageSize: params.pageSize,
         Search: params.search ?? "",
         ...(params.status ? { Status: params.status } : {}),
+        ...(params.customerId ? { customerId: params.customerId } : {}),
       },
     }),
 
   getById: (id: string) =>
     http.get<ApiEnvelope<ApiDocumentScan>>(`DocumentScans/${id}`),
 
-  scan: (file: File) => {
+  scan: (file: File, customerId?: string) => {
     const form = new FormData();
     form.append("file", file);
+    if (customerId) form.append("customerId", customerId);
     return http.post<ApiEnvelope<ApiDocumentScan>>("DocumentScans/scan", form, {
       timeout: 120_000,
     });

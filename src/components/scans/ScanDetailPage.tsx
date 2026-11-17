@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Loader2, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { FormPageCard } from "@/components/FormPageCard";
+import { FormFieldHint } from "@/components/form/FormFieldLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -37,6 +38,7 @@ function Field({
   mono = false,
   editing = false,
   kind = "text",
+  info,
   onChange,
 }: {
   label: string;
@@ -44,11 +46,15 @@ function Field({
   mono?: boolean;
   editing?: boolean;
   kind?: "text" | "bool";
+  info?: string;
   onChange?: (value: string | boolean | null) => void;
 }) {
   return (
     <div className="min-w-0 space-y-1">
-      <div className="text-[12px] font-semibold tracking-wide text-muted-foreground">{label}</div>
+      <div className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-muted-foreground">
+        <span>{label}</span>
+        {info ? <FormFieldHint description={info} /> : null}
+      </div>
       {editing ? (
         kind === "bool" ? (
           <select
@@ -104,21 +110,23 @@ function FieldsView({
   onChange: (key: FieldKey, value: string | boolean | null) => void;
 }) {
   const f = fields ?? ({} as ApiReg397Fields);
-  const text = (key: FieldKey, label: string, mono = false) => (
+  const text = (key: FieldKey, label: string, mono = false, info?: string) => (
     <Field
       label={label}
       value={f[key] as string | null | undefined}
       mono={mono}
       editing={editing}
+      info={info}
       onChange={(v) => onChange(key, typeof v === "string" ? v : v == null ? null : String(v))}
     />
   );
-  const bool = (key: FieldKey, label: string) => (
+  const bool = (key: FieldKey, label: string, info?: string) => (
     <Field
       label={label}
       value={(f[key] as boolean | null | undefined) ?? false}
       editing={editing}
       kind="bool"
+      info={info}
       onChange={(v) => onChange(key, v)}
     />
   );
@@ -126,8 +134,8 @@ function FieldsView({
   return (
     <div className="space-y-4">
       <Section title="Vehicle & sale dates">
-        {text("dateFirstSoldAsNew", "Date first sold as new")}
-        {text("dateFirstOperated", "Date first operated")}
+        {text("dateFirstSoldAsNew", "Date first sold as new VEHICLE (MM/DD/YYYY)")}
+        {text("dateFirstOperated", "Date first operated (MM/DD/YYYY)")}
         {text("temporaryLicensePlate", "Temporary license plate", true)}
         {bool("nrmInd", "NRM / IND")}
         {text("make", "Make")}
@@ -138,13 +146,13 @@ function FieldsView({
         {text("numberOfAxles", "Number of axles")}
         {text("unladenWeight", "Unladen weight")}
         {text("vin", "VIN", true)}
-        {text("motorcycleEngineNumber", "M/C engine / additional ID")}
-        {text("ohvMcDealersOnly", "OHV/MC dealers only")}
+        {text("motorcycleEngineNumber", "M/C engine / additional Identification number")}
+        {text("ohvMcDealersOnly", "OHV/MOTORCYCLES dealers only")}
         {bool("ohvOnHighwaySelected", "On-Highway")}
         {bool("ohvOffHighwaySelected", "Off-Highway")}
-        {text("lengthInches", "Length (in)")}
-        {text("widthInches", "Width (in)")}
-        {text("gvwr", "GVWR")}
+        {text("lengthInches", "Length in inches")}
+        {text("widthInches", "Width in inches")}
+        {text("gvwr", "GVWR (pickups only)")}
         {text("countyOfResidence", "County of residence")}
       </Section>
 
@@ -154,12 +162,31 @@ function FieldsView({
         {text("equipmentNumber", "Equipment number")}
         {text("driverLicenseOrId", "Driver license / ID", true)}
         {text("driverLicenseState", "DL state")}
-        {text("purchaserPhysicalAddress", "Physical address")}
-        {text("purchaserMailingAddress", "Mailing address")}
+        {text("purchaserPhysicalAddress", "BUSINESS OR RESIDENCE ADDRESS")}
+        {text("purchaserAptSteNo", "Apt. / Ste. No.")}
+        {text("purchaserCity", "City")}
+        {text("purchaserState", "State")}
+        {text("purchaserZip", "Zip code")}
+        {text(
+          "purchaserMailingAddress",
+          "Mailing address",
+          false,
+          "If different from above or location if trailer coach",
+        )}
+        {text("purchaserMailingAptSteNo", "Apt. / Ste. No.")}
+        {text("purchaserMailingCity", "City")}
+        {text("purchaserMailingState", "State")}
+        {text("purchaserMailingZip", "Zip code")}
         {text(
           "lesseeAddress",
-          "Lessee address — required when different from registered owner above",
+          "Lessee address",
+          false,
+          "Required when different from registered owner above",
         )}
+        {text("lesseeAptSteNo", "Apt. / Ste. No.")}
+        {text("lesseeCity", "City")}
+        {text("lesseeState", "State")}
+        {text("lesseeZip", "Zip code")}
         {bool(
           "passengerVehicleForHire",
           "If a passenger vehicle, will it be used for hire or to provide a service of transporting passengers in conjunction with a business?",
@@ -173,9 +200,18 @@ function FieldsView({
 
       <Section title="Certificate of cost">
         {text("costLine", "Cost line")}
-        {bool("costCompleteVehicleSelected", "A — Complete vehicle")}
-        {bool("costChassisOnlySelected", "A — Chassis only")}
-        {bool("costCabAndChassisSelected", "A — Cab and chassis")}
+        {bool(
+          "costCompleteVehicleSelected",
+          "A — Cost of vehicle purchased as a: Complete vehicle",
+        )}
+        {bool(
+          "costChassisOnlySelected",
+          "A — Cost of vehicle purchased as a: Chassis only",
+        )}
+        {bool(
+          "costCabAndChassisSelected",
+          "A — Cost of vehicle purchased as a: Cab and chassis",
+        )}
         {bool(
           "costLineBSelected",
           "B — Cost of trailer coach including all permanently attached items (wall-to-wall carpeting, factory air conditioning, built-in appliances, etc.)",

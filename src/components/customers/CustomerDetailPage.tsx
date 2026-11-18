@@ -10,17 +10,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
-  CalendarDays,
   Eye,
   Loader2,
-  Mail,
-  MapPin,
   Pencil,
-  Phone,
   ScanLine,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { DetailProfileHero } from "@/components/DetailProfileHero";
 import { FormPageCard } from "@/components/FormPageCard";
 import { Button } from "@/components/ui/button";
 import { Form, SubmitButton, SwitchField } from "@/components/form";
@@ -56,58 +53,6 @@ import { cn } from "@/lib/utils";
 function dash(value: string | null | undefined) {
   const trimmed = value?.trim();
   return trimmed ? trimmed : "—";
-}
-
-function customerInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
-}
-
-function MetaChip({
-  label,
-  value,
-  mono = false,
-}: {
-  label: string;
-  value: ReactNode;
-  mono?: boolean;
-}) {
-  return (
-    <div className="min-w-0 rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        {label}
-      </div>
-      <div
-        className={cn(
-          "mt-1 break-words text-sm font-semibold text-foreground",
-          mono && "font-mono text-xs font-medium",
-        )}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function DetailLine({
-  icon,
-  children,
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-2 text-sm text-muted-foreground">
-      <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center text-muted-foreground/80">
-        {icon}
-      </span>
-      <span className="min-w-0 break-words">{children}</span>
-    </div>
-  );
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -385,8 +330,7 @@ export function CustomerDetailPage() {
   }
 
   const displayName = customerDisplayName(customer);
-  const initials = customerInitials(displayName);
-  const fullAddress = [
+  const locationLine = [
     customer.streetLine1,
     [customer.city, customer.state, customer.zip].filter(Boolean).join(", "),
     customer.country,
@@ -395,14 +339,24 @@ export function CustomerDetailPage() {
     .filter(Boolean)
     .join(" · ");
 
+  const highlights = [
+    { label: "Address", value: dash(customer.streetLine1) },
+    { label: "City", value: dash(customer.city) },
+    { label: "State", value: dash(customer.state) },
+    { label: "ZIP", value: dash(customer.zip) },
+    { label: "Country", value: dash(customer.country) },
+  ];
+
   return (
     <RequirePermission route={cfg.permissionRoute} action="read">
       <div className="w-full space-y-6">
-        <FormPageCard
+        <DetailProfileHero
+          className="w-full"
           title="Customer details"
-          back={{ to: cfg.listPath, label: cfg.labels.backLabel }}
+          backLabel={cfg.labels.backLabel}
+          backTo={cfg.listPath}
           headerActions={
-            <div className="flex flex-wrap items-center gap-2">
+            <>
               <Can route={cfg.permissionRoute} action="modify">
                 <Button
                   size="sm"
@@ -423,66 +377,24 @@ export function CustomerDetailPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  className="border-destructive/30 text-destructive hover:bg-destructive/5"
                   onClick={() => setConfirmDel(true)}
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
                 </Button>
               </Can>
-            </div>
+            </>
           }
-          maxWidth="w-full"
-        >
-          <div className="grid gap-5 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
-            <div className="flex gap-3 sm:gap-4">
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-accent/15 text-base font-semibold text-accent">
-                {initials}
-              </div>
-              <div className="min-w-0 space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
-                    {displayName}
-                  </h2>
-                  <ActiveStatusBadge isActive={customer.isActive} />
-                </div>
-                <div className="space-y-1.5">
-                  <DetailLine icon={<Mail className="h-3.5 w-3.5" />}>
-                    {dash(customer.email)}
-                  </DetailLine>
-                  <DetailLine icon={<Phone className="h-3.5 w-3.5" />}>
-                    {dash(customer.phone)}
-                  </DetailLine>
-                  <DetailLine icon={<CalendarDays className="h-3.5 w-3.5" />}>
-                    Joined {formatDateTime(customer.createdDate)}
-                  </DetailLine>
-                  <DetailLine icon={<MapPin className="h-3.5 w-3.5" />}>
-                    {fullAddress || "—"}
-                  </DetailLine>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-              <MetaChip label="Address" value={dash(customer.streetLine1)} />
-              <MetaChip label="City" value={dash(customer.city)} />
-              <MetaChip label="State" value={dash(customer.state)} />
-              <MetaChip label="ZIP" value={dash(customer.zip)} mono />
-              <MetaChip label="Country" value={dash(customer.country)} />
-            </div>
-          </div>
-
-          {customer.notes ? (
-            <div className="mt-5 rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Notes
-              </div>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
-                {customer.notes}
-              </p>
-            </div>
-          ) : null}
-        </FormPageCard>
+          name={displayName}
+          status={<ActiveStatusBadge isActive={customer.isActive} />}
+          email={customer.email}
+          phone={customer.phone}
+          joiningDate={formatDateTime(customer.createdDate)}
+          location={locationLine || undefined}
+          description={customer.notes?.trim() || undefined}
+          highlights={highlights}
+        />
 
         {canScanRead ? (
           <div>

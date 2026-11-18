@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CalendarDays,
   Car,
-  Eye,
   FileText,
   Gauge,
   Loader2,
@@ -17,7 +16,6 @@ import {
 import { toast } from "sonner";
 import { FormPageCard } from "@/components/FormPageCard";
 import { FormFieldHint } from "@/components/form/FormFieldLabel";
-import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Can, RequirePermission, usePermission } from "@/components/Permission";
@@ -25,7 +23,6 @@ import { scanModuleConfig as cfg } from "@/lib/scan-module";
 import {
   documentScansService,
   resolveUploadUrl,
-  type ApiDocumentEvidence,
   type ApiDocumentScan,
   type ApiReg397Fields,
 } from "@/lib/api/services/document-scans";
@@ -136,9 +133,10 @@ function DossierSection({
   );
 }
 
+/** Equal-width grid: 5 fields per row on desktop. */
 function FieldGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
       {children}
     </div>
   );
@@ -177,7 +175,6 @@ function FieldsView({
 
   return (
     <div className="space-y-4">
-      {/* REG 397 sequence; one 4-col grid so every row has the same count */}
       <DossierSection title="Vehicle & sale dates" icon={<Car className="h-3.5 w-3.5" />}>
         <FieldGrid>
           {text("dateFirstSoldAsNew", "Date first sold as new")}
@@ -215,27 +212,21 @@ function FieldsView({
           {text("purchaserCity", "City")}
           {text("purchaserState", "State")}
           {text("purchaserZip", "Zip code")}
-          {text(
-            "purchaserMailingAddress",
-            "Mailing address",
-            false,
-            "If different from above or location if trailer coach",
-          )}
+          {text("purchaserMailingAddress", "Mailing address", false, "If different from above or location if trailer coach")}
           {text("purchaserMailingAptSteNo", "Apt. / Ste. No.")}
           {text("purchaserMailingCity", "City")}
           {text("purchaserMailingState", "State")}
           {text("purchaserMailingZip", "Zip code")}
-          {text(
-            "lesseeAddress",
-            "Lessee address",
-            false,
-            "Required when different from registered owner above",
-          )}
+          {text("lesseeAddress", "Lessee address", false, "Required when different from registered owner above")}
           {text("lesseeAptSteNo", "Apt. / Ste. No.")}
           {text("lesseeCity", "City")}
           {text("lesseeState", "State")}
           {text("lesseeZip", "Zip code")}
-          {bool("passengerVehicleForHire", "Passenger vehicle used for hire / transport service?")}
+          {bool(
+            "passengerVehicleForHire",
+            "Passenger vehicle for hire?",
+            "Passenger vehicle used for hire / transport service?",
+          )}
           {text("lienholderOrLegalOwner", "Lienholder / legal owner")}
           {text("lienholderAddress", "Lienholder address")}
           {text("electronicLienholderId", "Electronic lienholder ID", true)}
@@ -250,7 +241,11 @@ function FieldsView({
           {bool("costCompleteVehicleSelected", "A — Complete vehicle")}
           {bool("costChassisOnlySelected", "A — Chassis only")}
           {bool("costCabAndChassisSelected", "A — Cab and chassis")}
-          {bool("costLineBSelected", "B — Trailer coach (permanently attached items)")}
+          {bool(
+            "costLineBSelected",
+            "B — Trailer coach",
+            "B — Trailer coach (permanently attached items)",
+          )}
           {text("datePurchasedAcquired", "Date purchased / acquired")}
           {text("costAmount", "Cost amount")}
         </FieldGrid>
@@ -278,170 +273,45 @@ function FieldsView({
   );
 }
 
-function evidenceParty(item: ApiDocumentEvidence): "buyer" | "seller" | "other" {
-  const blob = `${item.role ?? ""} ${item.title ?? ""} ${item.key ?? ""}`.toLowerCase();
-  if (blob.includes("seller")) return "seller";
-  if (blob.includes("buyer") || blob.includes("applicant")) return "buyer";
-  return "other";
-}
-
-function evidenceLabel(item: ApiDocumentEvidence) {
-  const title = item.title?.trim();
-  if (title) return title;
-  return [item.role, item.kind].filter(Boolean).join(" · ") || "Signature";
-}
-
 function EvidenceSection({
   evidence,
 }: {
   evidence: ApiReg397Fields["evidence"];
 }) {
   const items = evidence ?? [];
-  const [preview, setPreview] = useState<ApiDocumentEvidence | null>(null);
   if (items.length === 0) return null;
 
-  const buyerItems = items.filter((item) => evidenceParty(item) === "buyer");
-  const sellerItems = items.filter((item) => evidenceParty(item) === "seller");
-  const otherItems = items.filter((item) => evidenceParty(item) === "other");
-  const previewUrl = preview ? resolveUploadUrl(preview.imagePath) : "";
-  const previewParty = preview ? evidenceParty(preview) : "other";
-  const previewWhose =
-    previewParty === "buyer"
-      ? "Buyer signature"
-      : previewParty === "seller"
-        ? "Seller signature"
-        : "Signature";
-
   return (
-    <>
-      <DossierSection title="Signatures & evidence" icon={<PenLine className="h-3.5 w-3.5" />}>
-        <div className="space-y-5">
-          <SignatureGroup
-            heading="Buyer signatures"
-            emptyText="No buyer signatures found."
-            items={buyerItems}
-            onView={setPreview}
-          />
-          <SignatureGroup
-            heading="Seller signatures"
-            emptyText="No seller signatures found."
-            items={sellerItems}
-            onView={setPreview}
-          />
-          {otherItems.length > 0 ? (
-            <SignatureGroup
-              heading="Other evidence"
-              emptyText="No other evidence found."
-              items={otherItems}
-              onView={setPreview}
-            />
-          ) : null}
-        </div>
-      </DossierSection>
-
-      <Modal
-        open={Boolean(preview)}
-        onClose={() => setPreview(null)}
-        title={previewWhose}
-        subtitle={preview ? evidenceLabel(preview) : undefined}
-        size="xl"
-        footer={
-          <div className="flex justify-end">
-            <Button size="sm" variant="outline" onClick={() => setPreview(null)}>
-              Close
-            </Button>
-          </div>
-        }
-      >
-        {previewUrl ? (
-          <div className="overflow-auto rounded-lg border border-border/60 bg-white p-3">
-            <img
-              src={previewUrl}
-              alt={preview ? evidenceLabel(preview) : "Signature preview"}
-              className="mx-auto max-h-[70vh] w-auto max-w-full object-contain"
-            />
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Signature image is unavailable.</p>
-        )}
-      </Modal>
-    </>
-  );
-}
-
-function SignatureGroup({
-  heading,
-  emptyText,
-  items,
-  onView,
-}: {
-  heading: string;
-  emptyText: string;
-  items: ApiDocumentEvidence[];
-  onView: (item: ApiDocumentEvidence) => void;
-}) {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
-        <h4 className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">{heading}</h4>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          {items.length} {items.length === 1 ? "signature" : "signatures"}
-        </span>
-      </div>
-
-      {items.length === 0 ? (
-        <p className="text-[12px] text-muted-foreground">{emptyText}</p>
-      ) : (
-        <FieldGrid>
-          {items.map((item, index) => {
-            const url = resolveUploadUrl(item.imagePath);
-            const party = evidenceParty(item);
-            const whose =
-              party === "buyer" ? "Buyer" : party === "seller" ? "Seller" : "Evidence";
-            const label = evidenceLabel(item);
-
-            return (
-              <div
-                key={item.key || item.imagePath || `${heading}-${index}`}
-                className="min-w-0 space-y-2 rounded-lg border border-border/60 bg-card/60 p-3"
-              >
-                <div className="space-y-0.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
-                    {whose} signature
-                  </div>
-                  <div className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">
-                    {label}
-                  </div>
-                </div>
-
-                <div className="overflow-hidden rounded-md border border-border/60 bg-muted/30">
-                  {url ? (
-                    <img
-                      src={url}
-                      alt={label}
-                      className="mx-auto h-28 w-full object-contain bg-white p-2"
-                    />
-                  ) : (
-                    <div className="px-3 py-6 text-center text-[12px] text-muted-foreground">—</div>
-                  )}
-                </div>
-
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  disabled={!url}
-                  onClick={() => onView(item)}
-                >
-                  <Eye className="h-4 w-4" />
-                  View Signature
-                </Button>
+    <DossierSection title="Signatures & evidence" icon={<PenLine className="h-3.5 w-3.5" />}>
+      <FieldGrid>
+        {items.map((item) => {
+          const url = resolveUploadUrl(item.imagePath);
+          return (
+            <div key={item.key || item.title || item.imagePath} className="min-w-0 space-y-2">
+              <div className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">
+                {item.title || `${item.role} ${item.kind}`.trim()}
               </div>
-            );
-          })}
-        </FieldGrid>
-      )}
-    </div>
+              <div className="overflow-hidden rounded-md border border-border/60 bg-muted/30">
+                {url ? (
+                  <img
+                    src={url}
+                    alt={item.title || item.kind || "Evidence"}
+                    className="mx-auto max-h-40 w-full object-contain bg-white p-2"
+                  />
+                ) : (
+                  <div className="px-3 py-6 text-center text-[12px] text-muted-foreground">—</div>
+                )}
+              </div>
+              {(item.role || item.kind) && (
+                <div className="text-[11px] text-muted-foreground">
+                  {[item.role, item.kind].filter(Boolean).join(" · ")}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </FieldGrid>
+    </DossierSection>
   );
 }
 
@@ -625,11 +495,11 @@ function ScanDetailBody({
                 </Link>
               </Button>
               <div className="space-y-0.5">
-             
+               
                 <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
                   {scan.documentTypeLabel}
                 </h1>
-               
+              
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">

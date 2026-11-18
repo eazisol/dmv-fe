@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Loader2, ScanLine, Trash2 } from "lucide-react";
+import { Eye, Loader2, Pencil, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -222,6 +222,18 @@ export function ScansListPage() {
         onClick: (row) => navigate({ to: "/scans/$id", params: { id: row.id } }),
       },
       {
+        id: "edit",
+        label: "Edit",
+        icon: <Pencil className="h-4 w-4" />,
+        hidden: () => !canModify,
+        onClick: (row) =>
+          navigate({
+            to: "/scans/$id",
+            params: { id: row.id },
+            search: { mode: "edit" },
+          }),
+      },
+      {
         id: "delete",
         label: "Delete",
         icon: <Trash2 className="h-4 w-4" />,
@@ -230,7 +242,7 @@ export function ScansListPage() {
         onClick: (row) => setConfirmDel(row),
       },
     ],
-    [canDelete, navigate],
+    [canDelete, canModify, navigate],
   );
 
   const hasActiveFilters = Boolean(search) || Boolean(customerId);

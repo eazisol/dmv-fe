@@ -52,13 +52,6 @@ export function CustomerFormFields({
             disabled={disabled}
           />
         </div>
-        <TextField<CustomerFormValues>
-          name="customerNumber"
-          label="Customer #"
-          required
-          maxLength={80}
-          disabled={disabled}
-        />
       </Section>
 
       <Section title="Contact" embedded={embedded}>
@@ -80,14 +73,14 @@ export function CustomerFormFields({
         </div>
       </Section>
 
-      <Section title="Address" embedded={embedded}>
+      <div className="space-y-3">
         <TextField<CustomerFormValues>
           name="streetLine1"
-          label="Street"
+          label="Address"
           maxLength={200}
           disabled={disabled}
         />
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <TextField<CustomerFormValues>
             name="city"
             label="City"
@@ -100,8 +93,6 @@ export function CustomerFormFields({
             maxLength={50}
             disabled={disabled}
           />
-        </div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           <TextField<CustomerFormValues>
             name="zip"
             label="ZIP"
@@ -115,7 +106,7 @@ export function CustomerFormFields({
             disabled={disabled}
           />
         </div>
-      </Section>
+      </div>
 
       <Section title="Notes" embedded={embedded}>
         <TextareaField<CustomerFormValues>

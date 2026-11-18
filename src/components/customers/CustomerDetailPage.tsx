@@ -10,13 +10,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
+  CalendarDays,
   Eye,
   Loader2,
+  Mail,
   MapPin,
   Pencil,
+  Phone,
   ScanLine,
   Trash2,
-  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { FormPageCard } from "@/components/FormPageCard";
@@ -56,7 +58,16 @@ function dash(value: string | null | undefined) {
   return trimmed ? trimmed : "—";
 }
 
-function Field({
+function customerInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "?";
+}
+
+function MetaChip({
   label,
   value,
   mono = false,
@@ -66,18 +77,35 @@ function Field({
   mono?: boolean;
 }) {
   return (
-    <div className="min-w-0 space-y-1">
-      <div className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">
+    <div className="min-w-0 rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {label}
       </div>
       <div
         className={cn(
-          "whitespace-normal break-words text-[12px] font-normal text-muted-foreground",
-          mono && "font-mono text-[11px]",
+          "mt-1 break-words text-sm font-semibold text-foreground",
+          mono && "font-mono text-xs font-medium",
         )}
       >
         {value}
       </div>
+    </div>
+  );
+}
+
+function DetailLine({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-2 text-sm text-muted-foreground">
+      <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center text-muted-foreground/80">
+        {icon}
+      </span>
+      <span className="min-w-0 break-words">{children}</span>
     </div>
   );
 }
@@ -356,16 +384,25 @@ export function CustomerDetailPage() {
     );
   }
 
+  const displayName = customerDisplayName(customer);
+  const initials = customerInitials(displayName);
+  const fullAddress = [
+    customer.streetLine1,
+    [customer.city, customer.state, customer.zip].filter(Boolean).join(", "),
+    customer.country,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <RequirePermission route={cfg.permissionRoute} action="read">
-      <div className="space-y-6">
+      <div className="w-full space-y-6">
         <FormPageCard
-          title={customerDisplayName(customer)}
-          subtitle={`Customer # ${customer.customerNumber}`}
+          title="Customer details"
           back={{ to: cfg.listPath, label: cfg.labels.backLabel }}
           headerActions={
             <div className="flex flex-wrap items-center gap-2">
-              <ActiveStatusBadge isActive={customer.isActive} />
               <Can route={cfg.permissionRoute} action="modify">
                 <Button
                   size="sm"
@@ -379,13 +416,14 @@ export function CustomerDetailPage() {
                   }
                 >
                   <Pencil className="h-4 w-4" />
-                  Edit
+                  {cfg.labels.editButton}
                 </Button>
               </Can>
               <Can route={cfg.permissionRoute} action="delete">
                 <Button
                   size="sm"
-                  variant="destructive"
+                  variant="outline"
+                  className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmDel(true)}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -394,45 +432,56 @@ export function CustomerDetailPage() {
               </Can>
             </div>
           }
-          maxWidth="w-full max-w-5xl"
+          maxWidth="w-full"
         >
-          <div className="grid gap-6 md:grid-cols-2">
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <UserRound className="h-4 w-4" />
-                Contact
+          <div className="grid gap-5 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+            <div className="flex gap-3 sm:gap-4">
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-accent/15 text-base font-semibold text-accent">
+                {initials}
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Phone" value={dash(customer.phone)} />
-                <Field label="Email" value={dash(customer.email)} />
+              <div className="min-w-0 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
+                    {displayName}
+                  </h2>
+                  <ActiveStatusBadge isActive={customer.isActive} />
+                </div>
+                <div className="space-y-1.5">
+                  <DetailLine icon={<Mail className="h-3.5 w-3.5" />}>
+                    {dash(customer.email)}
+                  </DetailLine>
+                  <DetailLine icon={<Phone className="h-3.5 w-3.5" />}>
+                    {dash(customer.phone)}
+                  </DetailLine>
+                  <DetailLine icon={<CalendarDays className="h-3.5 w-3.5" />}>
+                    Joined {formatDateTime(customer.createdDate)}
+                  </DetailLine>
+                  <DetailLine icon={<MapPin className="h-3.5 w-3.5" />}>
+                    {fullAddress || "—"}
+                  </DetailLine>
+                </div>
               </div>
-            </section>
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <MapPin className="h-4 w-4" />
-                Address
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Street" value={dash(customer.streetLine1)} />
-                <Field label="City" value={dash(customer.city)} />
-                <Field label="State" value={dash(customer.state)} />
-                <Field label="ZIP" value={dash(customer.zip)} />
-                <Field label="Country" value={dash(customer.country)} />
-              </div>
-            </section>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+              <MetaChip label="Address" value={dash(customer.streetLine1)} />
+              <MetaChip label="City" value={dash(customer.city)} />
+              <MetaChip label="State" value={dash(customer.state)} />
+              <MetaChip label="ZIP" value={dash(customer.zip)} mono />
+              <MetaChip label="Country" value={dash(customer.country)} />
+            </div>
           </div>
+
           {customer.notes ? (
-            <div className="mt-6 space-y-1">
-              <div className="text-[13px] font-bold text-foreground/90">Notes</div>
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+            <div className="mt-5 rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Notes
+              </div>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
                 {customer.notes}
               </p>
             </div>
           ) : null}
-          <p className="mt-4 text-xs text-muted-foreground">
-            Created {formatDateTime(customer.createdDate)}
-            {customer.editDate ? ` · Updated ${formatDateTime(customer.editDate)}` : ""}
-          </p>
         </FormPageCard>
 
         {canScanRead ? (

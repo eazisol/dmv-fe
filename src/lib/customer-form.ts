@@ -64,7 +64,7 @@ export const emptyCustomerFormValues: CustomerFormValues = {
 export const customerFormSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
   lastName: z.string().trim().min(1, "Last name is required").max(60),
-  customerNumber: z.string().trim().min(1, "Customer number is required").max(80),
+  customerNumber: z.string().trim().max(80),
   phone: phoneField,
   email: emailField,
   streetLine1: optionalString.max(200),
@@ -81,11 +81,17 @@ function emptyToNull(value: string): string | null {
   return trimmed ? trimmed : null;
 }
 
+function resolveCustomerNumber(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed) return trimmed;
+  return `C-${Date.now()}`;
+}
+
 export function toCreateCustomerPayload(values: CustomerFormValues): CreateCustomerPayload {
   return {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
-    customerNumber: values.customerNumber.trim(),
+    customerNumber: resolveCustomerNumber(values.customerNumber),
     phone: emptyToNull(values.phone),
     email: emptyToNull(values.email),
     streetLine1: emptyToNull(values.streetLine1),

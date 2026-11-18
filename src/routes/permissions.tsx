@@ -76,7 +76,7 @@ function PermissionsPage() {
   const fromRoles = from === "roles";
   const qc = useQueryClient();
   const canModify = usePermission({ route: PERMISSIONS_ROUTE, action: "modify" });
-  const { refreshPermissions, hasCapability } = usePermissions();
+  const { refreshPermissions, hasCapability, access } = usePermissions();
   const [roleId, setRoleId] = useState<string | null>(roleIdFromSearch ?? null);
   const [draft, setDraft] = useState<PermissionTreeNode[]>([]);
   const [capabilityDraft, setCapabilityDraft] = useState<ApiCapabilityDefinition[]>([]);
@@ -247,6 +247,13 @@ function PermissionsPage() {
     (capabilityDraft.length !== serverCapabilities.length ||
       capabilityDraft.some((item, index) => item.isGranted !== serverCapabilities[index]?.isGranted));
 
+  const ownRoleIds = useMemo(
+    () => new Set((access?.roleIds ?? []).map(String)),
+    [access?.roleIds],
+  );
+  const isOwnRole = roleId != null && ownRoleIds.has(String(roleId));
+  const canEditRoleAccess = canModify && !isOwnRole;
+
   const canReorderMenus =
     canModify && !saveMutation.isPending && !saveOrderMutation.isPending;
 
@@ -255,6 +262,7 @@ function PermissionsPage() {
   const saving = savingPermissions || savingOrder;
 
   function toggle(menuId: string, flag: PermissionFlag) {
+    if (!canEditRoleAccess) return;
     setDraft((prev) => {
       const node = findPermissionNode(prev, menuId);
       if (!node) return prev;
@@ -263,7 +271,7 @@ function PermissionsPage() {
   }
 
   function handleSave() {
-    if (roleId == null || saveMutation.isPending) return;
+    if (roleId == null || saveMutation.isPending || isOwnRole) return;
     if (!isDirty && !isCapabilityDirty) return;
     saveMutation.mutate({
       roleId,
@@ -378,7 +386,17 @@ function PermissionsPage() {
               <Button
                 size="sm"
                 onClick={handleSave}
-                disabled={(!isDirty && !isCapabilityDirty) || saving || roleId == null}
+                disabled={
+                  isOwnRole ||
+                  (!isDirty && !isCapabilityDirty) ||
+                  saving ||
+                  roleId == null
+                }
+                title={
+                  isOwnRole
+                    ? "You cannot change permissions for a role assigned to you"
+                    : undefined
+                }
               >
                 {savingPermissions ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -390,6 +408,13 @@ function PermissionsPage() {
             </div>
           </Can>
         </div>
+        {isOwnRole ? (
+          <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            This role is assigned to you, so its permissions and capabilities are
+            view-only.
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -456,7 +481,7 @@ function PermissionsPage() {
                         expandedIds={expandedIds}
                         onToggleExpanded={toggleExpanded}
                         onToggleFlag={toggle}
-                        canModify={canModify}
+                        canModify={canEditRoleAccess}
                         canReorder={canReorderMenus}
                         saving={saving}
                       />
@@ -489,13 +514,14 @@ function PermissionsPage() {
                   </button>
                 </AppTooltip>
               </div>
-              {capabilityDraft.some((item) => hasCapability(item.code)) ? (
+              {canEditRoleAccess &&
+              capabilityDraft.some((item) => hasCapability(item.code)) ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                  disabled={!canModify || saving}
+                  disabled={saving}
                   onClick={() => {
                     const toggleable = capabilityDraft.filter((item) => hasCapability(item.code));
                     const allGranted = toggleable.every((item) => item.isGranted);
@@ -521,7 +547,8 @@ function PermissionsPage() {
             </div>
             <div className="space-y-0.5">
               {capabilityDraft.map((item) => {
-                const locked = !canModify || saving || !hasCapability(item.code);
+                const locked =
+                  !canEditRoleAccess || saving || !hasCapability(item.code);
                 return (
                   <label
                     key={item.code}
@@ -531,16 +558,18 @@ function PermissionsPage() {
                       locked ? "cursor-not-allowed opacity-60" : "",
                     )}
                     title={
-                      canModify && !saving && !hasCapability(item.code)
-                        ? "You do not have this permission, so you cannot grant it"
-                        : undefined
+                      isOwnRole
+                        ? "You cannot change capabilities for a role assigned to you"
+                        : canModify && !saving && !hasCapability(item.code)
+                          ? "You do not have this permission, so you cannot grant it"
+                          : undefined
                     }
                   >
                     <Checkbox
                       checked={item.isGranted}
                       disabled={locked}
                       onCheckedChange={(checked) => {
-                        if (!hasCapability(item.code)) return;
+                        if (!canEditRoleAccess || !hasCapability(item.code)) return;
                         setCapabilityDraft((prev) =>
                           prev.map((row) =>
                             row.code === item.code

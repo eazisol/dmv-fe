@@ -24,6 +24,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RolesRouteImport } from './routes/roles'
 import { Route as ScansRouteImport } from './routes/scans'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ShortcutsRouteImport } from './routes/shortcuts'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SystemConfigRouteImport } from './routes/system-config'
 import { Route as UsersRouteImport } from './routes/users'
@@ -40,6 +41,9 @@ import { Route as SettingsEmailSmtpRouteImport } from './routes/settings.email-s
 import { Route as SettingsRolePermissionsRouteImport } from './routes/settings.role-permissions'
 import { Route as SettingsRolesRouteImport } from './routes/settings.roles'
 import { Route as SettingsUserTypesRouteImport } from './routes/settings.user-types'
+import { Route as ShortcutsIndexRouteImport } from './routes/shortcuts.index'
+import { Route as ShortcutsIdRouteImport } from './routes/shortcuts.$id'
+import { Route as ShortcutsNewRouteImport } from './routes/shortcuts.new'
 import { Route as SystemConfigIndexRouteImport } from './routes/system-config.index'
 import { Route as SystemConfigRolesRouteImport } from './routes/system-config.roles'
 import { Route as SystemConfigUserTypesRouteImport } from './routes/system-config.user-types'
@@ -122,6 +126,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShortcutsRoute = ShortcutsRouteImport.update({
+  id: '/shortcuts',
+  path: '/shortcuts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
@@ -202,6 +211,21 @@ const SettingsUserTypesRoute = SettingsUserTypesRouteImport.update({
   path: '/user-types',
   getParentRoute: () => SettingsRoute,
 } as any)
+const ShortcutsIndexRoute = ShortcutsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ShortcutsRoute,
+} as any)
+const ShortcutsIdRoute = ShortcutsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ShortcutsRoute,
+} as any)
+const ShortcutsNewRoute = ShortcutsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => ShortcutsRoute,
+} as any)
 const SystemConfigIndexRoute = SystemConfigIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -249,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/roles': typeof RolesRoute
   '/scans': typeof ScansRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
+  '/shortcuts': typeof ShortcutsRouteWithChildren
   '/signin': typeof SigninRoute
   '/system-config': typeof SystemConfigRouteWithChildren
   '/users': typeof UsersRouteWithChildren
@@ -261,6 +286,8 @@ export interface FileRoutesByFullPath {
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
   '/settings/roles': typeof SettingsRolesRoute
   '/settings/user-types': typeof SettingsUserTypesRoute
+  '/shortcuts/$id': typeof ShortcutsIdRoute
+  '/shortcuts/new': typeof ShortcutsNewRoute
   '/system-config/roles': typeof SystemConfigRolesRoute
   '/system-config/user-types': typeof SystemConfigUserTypesRoute
   '/users/$id': typeof UsersIdRoute
@@ -269,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/deals/': typeof DealsIndexRoute
   '/scans/': typeof ScansIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/shortcuts/': typeof ShortcutsIndexRoute
   '/system-config/': typeof SystemConfigIndexRoute
   '/users/': typeof UsersIndexRoute
 }
@@ -294,6 +322,8 @@ export interface FileRoutesByTo {
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
   '/settings/roles': typeof SettingsRolesRoute
   '/settings/user-types': typeof SettingsUserTypesRoute
+  '/shortcuts/$id': typeof ShortcutsIdRoute
+  '/shortcuts/new': typeof ShortcutsNewRoute
   '/system-config/roles': typeof SystemConfigRolesRoute
   '/system-config/user-types': typeof SystemConfigUserTypesRoute
   '/users/$id': typeof UsersIdRoute
@@ -302,6 +332,7 @@ export interface FileRoutesByTo {
   '/deals': typeof DealsIndexRoute
   '/scans': typeof ScansIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/shortcuts': typeof ShortcutsIndexRoute
   '/system-config': typeof SystemConfigIndexRoute
   '/users': typeof UsersIndexRoute
 }
@@ -322,6 +353,7 @@ export interface FileRoutesById {
   '/roles': typeof RolesRoute
   '/scans': typeof ScansRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
+  '/shortcuts': typeof ShortcutsRouteWithChildren
   '/signin': typeof SigninRoute
   '/system-config': typeof SystemConfigRouteWithChildren
   '/users': typeof UsersRouteWithChildren
@@ -334,6 +366,8 @@ export interface FileRoutesById {
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
   '/settings/roles': typeof SettingsRolesRoute
   '/settings/user-types': typeof SettingsUserTypesRoute
+  '/shortcuts/$id': typeof ShortcutsIdRoute
+  '/shortcuts/new': typeof ShortcutsNewRoute
   '/system-config/roles': typeof SystemConfigRolesRoute
   '/system-config/user-types': typeof SystemConfigUserTypesRoute
   '/users/$id': typeof UsersIdRoute
@@ -342,6 +376,7 @@ export interface FileRoutesById {
   '/deals/': typeof DealsIndexRoute
   '/scans/': typeof ScansIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/shortcuts/': typeof ShortcutsIndexRoute
   '/system-config/': typeof SystemConfigIndexRoute
   '/users/': typeof UsersIndexRoute
 }
@@ -363,6 +398,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/scans'
     | '/settings'
+    | '/shortcuts'
     | '/signin'
     | '/system-config'
     | '/users'
@@ -375,6 +411,8 @@ export interface FileRouteTypes {
     | '/settings/role-permissions'
     | '/settings/roles'
     | '/settings/user-types'
+    | '/shortcuts/$id'
+    | '/shortcuts/new'
     | '/system-config/roles'
     | '/system-config/user-types'
     | '/users/$id'
@@ -383,6 +421,7 @@ export interface FileRouteTypes {
     | '/deals/'
     | '/scans/'
     | '/settings/'
+    | '/shortcuts/'
     | '/system-config/'
     | '/users/'
   fileRoutesByTo: FileRoutesByTo
@@ -408,6 +447,8 @@ export interface FileRouteTypes {
     | '/settings/role-permissions'
     | '/settings/roles'
     | '/settings/user-types'
+    | '/shortcuts/$id'
+    | '/shortcuts/new'
     | '/system-config/roles'
     | '/system-config/user-types'
     | '/users/$id'
@@ -416,6 +457,7 @@ export interface FileRouteTypes {
     | '/deals'
     | '/scans'
     | '/settings'
+    | '/shortcuts'
     | '/system-config'
     | '/users'
   id:
@@ -435,6 +477,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/scans'
     | '/settings'
+    | '/shortcuts'
     | '/signin'
     | '/system-config'
     | '/users'
@@ -447,6 +490,8 @@ export interface FileRouteTypes {
     | '/settings/role-permissions'
     | '/settings/roles'
     | '/settings/user-types'
+    | '/shortcuts/$id'
+    | '/shortcuts/new'
     | '/system-config/roles'
     | '/system-config/user-types'
     | '/users/$id'
@@ -455,6 +500,7 @@ export interface FileRouteTypes {
     | '/deals/'
     | '/scans/'
     | '/settings/'
+    | '/shortcuts/'
     | '/system-config/'
     | '/users/'
   fileRoutesById: FileRoutesById
@@ -475,6 +521,7 @@ export interface RootRouteChildren {
   RolesRoute: typeof RolesRoute
   ScansRoute: typeof ScansRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
+  ShortcutsRoute: typeof ShortcutsRouteWithChildren
   SigninRoute: typeof SigninRoute
   SystemConfigRoute: typeof SystemConfigRouteWithChildren
   UsersRoute: typeof UsersRouteWithChildren
@@ -585,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shortcuts': {
+      id: '/shortcuts'
+      path: '/shortcuts'
+      fullPath: '/shortcuts'
+      preLoaderRoute: typeof ShortcutsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signin': {
@@ -699,6 +753,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsUserTypesRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/shortcuts/': {
+      id: '/shortcuts/'
+      path: '/'
+      fullPath: '/shortcuts/'
+      preLoaderRoute: typeof ShortcutsIndexRouteImport
+      parentRoute: typeof ShortcutsRoute
+    }
+    '/shortcuts/$id': {
+      id: '/shortcuts/$id'
+      path: '/$id'
+      fullPath: '/shortcuts/$id'
+      preLoaderRoute: typeof ShortcutsIdRouteImport
+      parentRoute: typeof ShortcutsRoute
+    }
+    '/shortcuts/new': {
+      id: '/shortcuts/new'
+      path: '/new'
+      fullPath: '/shortcuts/new'
+      preLoaderRoute: typeof ShortcutsNewRouteImport
+      parentRoute: typeof ShortcutsRoute
+    }
     '/system-config/': {
       id: '/system-config/'
       path: '/'
@@ -806,6 +881,22 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
   SettingsRouteChildren,
 )
 
+interface ShortcutsRouteChildren {
+  ShortcutsIdRoute: typeof ShortcutsIdRoute
+  ShortcutsNewRoute: typeof ShortcutsNewRoute
+  ShortcutsIndexRoute: typeof ShortcutsIndexRoute
+}
+
+const ShortcutsRouteChildren: ShortcutsRouteChildren = {
+  ShortcutsIdRoute: ShortcutsIdRoute,
+  ShortcutsNewRoute: ShortcutsNewRoute,
+  ShortcutsIndexRoute: ShortcutsIndexRoute,
+}
+
+const ShortcutsRouteWithChildren = ShortcutsRoute._addFileChildren(
+  ShortcutsRouteChildren,
+)
+
 interface SystemConfigRouteChildren {
   SystemConfigRolesRoute: typeof SystemConfigRolesRoute
   SystemConfigUserTypesRoute: typeof SystemConfigUserTypesRoute
@@ -852,6 +943,7 @@ const rootRouteChildren: RootRouteChildren = {
   RolesRoute: RolesRoute,
   ScansRoute: ScansRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
+  ShortcutsRoute: ShortcutsRouteWithChildren,
   SigninRoute: SigninRoute,
   SystemConfigRoute: SystemConfigRouteWithChildren,
   UsersRoute: UsersRouteWithChildren,

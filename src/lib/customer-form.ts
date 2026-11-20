@@ -8,9 +8,14 @@ import type {
 
 const optionalString = z.string().trim();
 
+function maxLen(label: string, max: number) {
+  return optionalString.max(max, `${label} must be at most ${max} characters`);
+}
+
 const phoneField = z
   .string()
   .trim()
+  .max(20, "Phone must be at most 20 characters")
   .superRefine((v, ctx) => {
     if (!v) return;
     if (getPhoneLengthError(v, undefined, { requireMin: true })) {
@@ -24,6 +29,7 @@ const phoneField = z
 const emailField = z
   .string()
   .trim()
+  .max(120, "Email must be at most 120 characters")
   .superRefine((v, ctx) => {
     if (!v) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
@@ -62,18 +68,29 @@ export const emptyCustomerFormValues: CustomerFormValues = {
 };
 
 export const customerFormSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required").max(60),
-  lastName: z.string().trim().min(1, "Last name is required").max(60),
-  customerNumber: z.string().trim().min(1, "Customer number is required").max(80),
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "First name is required")
+    .max(60, "First name must be at most 60 characters"),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Last name is required")
+    .max(60, "Last name must be at most 60 characters"),
+  customerNumber: z
+    .string()
+    .trim()
+    .max(80, "Customer number must be at most 80 characters"),
   phone: phoneField,
   email: emailField,
-  streetLine1: optionalString.max(200),
-  city: optionalString.max(100),
-  state: optionalString.max(50),
-  zip: optionalString.max(20),
-  country: optionalString.max(80),
+  streetLine1: maxLen("Address", 200),
+  city: maxLen("City", 100),
+  state: maxLen("State", 50),
+  zip: maxLen("ZIP", 20),
+  country: maxLen("Country", 80),
   isActive: z.boolean(),
-  notes: optionalString.max(2000),
+  notes: maxLen("Notes", 2000),
 });
 
 function emptyToNull(value: string): string | null {
@@ -81,11 +98,17 @@ function emptyToNull(value: string): string | null {
   return trimmed ? trimmed : null;
 }
 
+function resolveCustomerNumber(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed) return trimmed;
+  return `C-${Date.now()}`;
+}
+
 export function toCreateCustomerPayload(values: CustomerFormValues): CreateCustomerPayload {
   return {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
-    customerNumber: values.customerNumber.trim(),
+    customerNumber: resolveCustomerNumber(values.customerNumber),
     phone: emptyToNull(values.phone),
     email: emptyToNull(values.email),
     streetLine1: emptyToNull(values.streetLine1),

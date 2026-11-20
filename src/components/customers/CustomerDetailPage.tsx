@@ -12,13 +12,12 @@ import {
   AlertCircle,
   Eye,
   Loader2,
-  MapPin,
   Pencil,
   ScanLine,
   Trash2,
-  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
+import { DetailProfileHero } from "@/components/DetailProfileHero";
 import { FormPageCard } from "@/components/FormPageCard";
 import { Button } from "@/components/ui/button";
 import { Form, SubmitButton, SwitchField } from "@/components/form";
@@ -54,32 +53,6 @@ import { cn } from "@/lib/utils";
 function dash(value: string | null | undefined) {
   const trimmed = value?.trim();
   return trimmed ? trimmed : "—";
-}
-
-function Field({
-  label,
-  value,
-  mono = false,
-}: {
-  label: string;
-  value: ReactNode;
-  mono?: boolean;
-}) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <div className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">
-        {label}
-      </div>
-      <div
-        className={cn(
-          "whitespace-normal break-words text-[12px] font-normal text-muted-foreground",
-          mono && "font-mono text-[11px]",
-        )}
-      >
-        {value}
-      </div>
-    </div>
-  );
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -356,16 +329,34 @@ export function CustomerDetailPage() {
     );
   }
 
+  const displayName = customerDisplayName(customer);
+  const locationLine = [
+    customer.streetLine1,
+    [customer.city, customer.state, customer.zip].filter(Boolean).join(", "),
+    customer.country,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" · ");
+
+  const highlights = [
+    { label: "Address", value: dash(customer.streetLine1) },
+    { label: "City", value: dash(customer.city) },
+    { label: "State", value: dash(customer.state) },
+    { label: "ZIP", value: dash(customer.zip) },
+    { label: "Country", value: dash(customer.country) },
+  ];
+
   return (
     <RequirePermission route={cfg.permissionRoute} action="read">
-      <div className="space-y-6">
-        <FormPageCard
-          title={customerDisplayName(customer)}
-          subtitle={`Customer # ${customer.customerNumber}`}
-          back={{ to: cfg.listPath, label: cfg.labels.backLabel }}
+      <div className="w-full space-y-6">
+        <DetailProfileHero
+          className="w-full"
+          title="Customer details"
+          backLabel={cfg.labels.backLabel}
+          backTo={cfg.listPath}
           headerActions={
-            <div className="flex flex-wrap items-center gap-2">
-              <ActiveStatusBadge isActive={customer.isActive} />
+            <>
               <Can route={cfg.permissionRoute} action="modify">
                 <Button
                   size="sm"
@@ -379,61 +370,31 @@ export function CustomerDetailPage() {
                   }
                 >
                   <Pencil className="h-4 w-4" />
-                  Edit
+                  {cfg.labels.editButton}
                 </Button>
               </Can>
               <Can route={cfg.permissionRoute} action="delete">
                 <Button
                   size="sm"
-                  variant="destructive"
+                  variant="outline"
+                  className="border-destructive/30 text-destructive hover:bg-destructive/5"
                   onClick={() => setConfirmDel(true)}
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
                 </Button>
               </Can>
-            </div>
+            </>
           }
-          maxWidth="w-full max-w-5xl"
-        >
-          <div className="grid gap-6 md:grid-cols-2">
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <UserRound className="h-4 w-4" />
-                Contact
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Phone" value={dash(customer.phone)} />
-                <Field label="Email" value={dash(customer.email)} />
-              </div>
-            </section>
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <MapPin className="h-4 w-4" />
-                Address
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Street" value={dash(customer.streetLine1)} />
-                <Field label="City" value={dash(customer.city)} />
-                <Field label="State" value={dash(customer.state)} />
-                <Field label="ZIP" value={dash(customer.zip)} />
-                <Field label="Country" value={dash(customer.country)} />
-              </div>
-            </section>
-          </div>
-          {customer.notes ? (
-            <div className="mt-6 space-y-1">
-              <div className="text-[13px] font-bold text-foreground/90">Notes</div>
-              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                {customer.notes}
-              </p>
-            </div>
-          ) : null}
-          <p className="mt-4 text-xs text-muted-foreground">
-            Created {formatDateTime(customer.createdDate)}
-            {customer.editDate ? ` · Updated ${formatDateTime(customer.editDate)}` : ""}
-          </p>
-        </FormPageCard>
+          name={displayName}
+          status={<ActiveStatusBadge isActive={customer.isActive} />}
+          email={customer.email}
+          phone={customer.phone}
+          joiningDate={formatDateTime(customer.createdDate)}
+          location={locationLine || undefined}
+          description={customer.notes?.trim() || undefined}
+          highlights={highlights}
+        />
 
         {canScanRead ? (
           <div>

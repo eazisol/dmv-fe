@@ -42,6 +42,37 @@ function profileInitials(name: string) {
     .toUpperCase();
 }
 
+function MetaText({
+  icon: Icon,
+  children,
+  tooltip,
+  className,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+  tooltip?: string;
+  className?: string;
+}) {
+  const content = (
+    <span
+      className={cn(
+        "inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground sm:max-w-[16rem] sm:text-sm lg:max-w-[18rem]",
+        className,
+      )}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+      <span className="min-w-0 truncate leading-none">{children}</span>
+    </span>
+  );
+
+  if (!tooltip) return content;
+  return (
+    <AppTooltip content={tooltip} asChild>
+      {content}
+    </AppTooltip>
+  );
+}
+
 export function DetailProfileHero({
   title,
   backLabel,
@@ -136,11 +167,13 @@ export function DetailProfileHero({
           <div className="flex min-w-0 items-center gap-2">
             {backControl}
             {title ? (
-              <h1 className="font-display text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
+              <h1 className="min-w-0 truncate font-display text-lg font-semibold tracking-tight sm:text-xl">
+                {title}
+              </h1>
             ) : null}
           </div>
           {headerActions ? (
-            <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div>
           ) : null}
         </div>
       ) : null}
@@ -150,14 +183,14 @@ export function DetailProfileHero({
           children ? "border-b border-border" : undefined,
         )}
       >
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-2 sm:flex-row sm:items-start sm:gap-2.5">
             {leading ?? (
               <TableImagePreview
                 src={imageUrl ?? ""}
                 alt={imageAlt ?? nameText}
                 tooltip="View profile photo"
-                className="h-11 w-11 rounded-full border-2 border-background shadow-sm sm:h-12 sm:w-12"
+                className="h-11 w-11 shrink-0 rounded-full border-2 border-background shadow-sm sm:h-12 sm:w-12"
                 fallback={
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-background bg-accent/90 text-sm font-semibold text-accent-foreground shadow-sm sm:h-12 sm:w-12">
                     {initials || <User className="h-5 w-5" aria-hidden />}
@@ -166,9 +199,9 @@ export function DetailProfileHero({
               />
             )}
 
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
-                <h2 className="font-display text-lg font-semibold tracking-tight sm:text-xl">
+            <div className="min-w-0 w-full flex-1 text-center sm:text-left">
+              <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+                <h2 className="min-w-0 max-w-full truncate font-display text-lg font-semibold tracking-tight sm:text-xl">
                   {name}
                 </h2>
                 {status}
@@ -180,10 +213,10 @@ export function DetailProfileHero({
                     return (
                       <span
                         key={`${tag.label}-${index}`}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
                       >
                         {Icon ? <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden /> : null}
-                        {tag.label}
+                        <span className="truncate">{tag.label}</span>
                       </span>
                     );
                   })}
@@ -192,51 +225,53 @@ export function DetailProfileHero({
                 <p className="mt-0.5 break-words text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
               ) : null}
               {hasMeta ? (
-                <div className="mt-1.5 flex flex-col items-center gap-1 sm:items-start">
+                <div className="mt-1.5 flex min-w-0 flex-col items-center gap-1 sm:items-start">
                   {trimmedEmail || trimmedPhone || trimmedDob || trimmedJoiningDate ? (
-                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-start">
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-start">
                       {trimmedEmail ? (
-                        <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-                          <Mail className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                          <span className="break-all leading-none">{trimmedEmail}</span>
-                        </span>
+                        <MetaText icon={Mail} tooltip={trimmedEmail}>
+                          {trimmedEmail}
+                        </MetaText>
                       ) : null}
                       {trimmedPhone ? (
-                        <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-                          <Phone className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                          <span className="break-all leading-none">{trimmedPhone}</span>
-                        </span>
+                        <MetaText icon={Phone} tooltip={trimmedPhone}>
+                          {trimmedPhone}
+                        </MetaText>
                       ) : null}
                       {trimmedDob ? (
-                        <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-                          <Calendar className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                          <span className="leading-none">{trimmedDob}</span>
-                        </span>
+                        <MetaText icon={Calendar} tooltip={trimmedDob}>
+                          {trimmedDob}
+                        </MetaText>
                       ) : null}
                       {trimmedJoiningDate ? (
-                        <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-                          <CalendarCheck className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                          <span className="leading-none">Joined {trimmedJoiningDate}</span>
-                        </span>
+                        <MetaText
+                          icon={CalendarCheck}
+                          tooltip={`Joined ${trimmedJoiningDate}`}
+                        >
+                          Joined {trimmedJoiningDate}
+                        </MetaText>
                       ) : null}
                     </div>
                   ) : null}
                   {locationLine ? (
-                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-start">
-                      <AppTooltip content={locationLine} asChild>
-                        <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-muted-foreground sm:max-w-md sm:text-sm lg:max-w-lg">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                          <span className="truncate leading-none">{locationLine}</span>
-                        </span>
-                      </AppTooltip>
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-start">
+                      <MetaText
+                        icon={MapPin}
+                        tooltip={locationLine}
+                        className="sm:max-w-md lg:max-w-lg"
+                      >
+                        {locationLine}
+                      </MetaText>
                     </div>
                   ) : null}
                 </div>
               ) : null}
               {trimmedDescription ? (
-                <div className="mt-1 flex items-start justify-center gap-1.5 text-xs text-muted-foreground sm:justify-start sm:text-sm">
+                <div className="mt-1 flex min-w-0 items-start justify-center gap-1.5 text-xs text-muted-foreground sm:justify-start sm:text-sm">
                   <ScrollText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                  <span className="break-words whitespace-pre-line leading-relaxed">{trimmedDescription}</span>
+                  <span className="min-w-0 break-words whitespace-pre-line leading-relaxed">
+                    {trimmedDescription}
+                  </span>
                 </div>
               ) : null}
             </div>
@@ -245,31 +280,48 @@ export function DetailProfileHero({
           {hasHighlights ? (
             <dl
               className={cn(
-                "flex w-full flex-wrap justify-end gap-2 sm:w-auto",
-                "lg:ml-auto lg:shrink-0 lg:border-l lg:border-border lg:pl-4",
+                "grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-3",
+                "lg:ml-auto lg:w-[min(100%,22rem)] lg:shrink-0 lg:grid-cols-2 lg:border-l lg:border-border lg:pl-4",
+                "xl:w-[min(100%,28rem)] xl:grid-cols-3",
               )}
             >
-              {highlights!.map((item) => (
-                <div
-                  key={item.label}
-                  className={cn(
-                    "min-w-[6.5rem] max-w-[18rem] overflow-hidden rounded-md border border-border/80 bg-card px-2.5 py-1.5 sm:min-w-[7rem]",
-                    item.wide && "w-full max-w-none sm:w-auto sm:min-w-[14rem]",
-                  )}
-                >
-                  <dt className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    {item.label}
-                  </dt>
-                  <dd
-                    className={cn(
-                      "mt-0.5 truncate text-xs font-semibold text-foreground",
-                      item.wide && "whitespace-pre-line font-normal leading-relaxed text-muted-foreground",
-                    )}
+              {highlights!.map((item) => {
+                const valueText =
+                  typeof item.value === "string" || typeof item.value === "number"
+                    ? String(item.value)
+                    : undefined;
+                const showTip =
+                  Boolean(valueText) && valueText !== "—" && !item.wide;
+
+                return (
+                  <AppTooltip
+                    key={item.label}
+                    content={valueText ?? ""}
+                    disabled={!showTip}
+                    asChild
                   >
-                    {item.value}
-                  </dd>
-                </div>
-              ))}
+                    <div
+                      className={cn(
+                        "min-w-0 overflow-hidden rounded-md border border-border/80 bg-card px-2.5 py-1.5",
+                        item.wide && "col-span-full",
+                      )}
+                    >
+                      <dt className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        {item.label}
+                      </dt>
+                      <dd
+                        className={cn(
+                          "mt-0.5 truncate text-xs font-semibold text-foreground",
+                          item.wide &&
+                            "whitespace-pre-line break-words font-normal leading-relaxed text-muted-foreground",
+                        )}
+                      >
+                        {item.value}
+                      </dd>
+                    </div>
+                  </AppTooltip>
+                );
+              })}
             </dl>
           ) : null}
         </div>

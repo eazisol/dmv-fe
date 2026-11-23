@@ -15,7 +15,6 @@ export const shortcutModuleConfig = {
     createButton: "Create shortcut",
     editButton: "Edit shortcut",
     addButton: "Register New Shortcut",
-    importButton: "Import PDF",
     backLabel: "Back to shortcuts",
     emptyTitle: "No shortcuts yet",
     itemLabel: "shortcuts",

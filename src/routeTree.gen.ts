@@ -13,10 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BrandingRouteImport } from './routes/branding'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DealsRouteImport } from './routes/deals'
+import { Route as EltsRouteImport } from './routes/elts'
 import { Route as EmailSmtpRouteImport } from './routes/email-smtp'
 import { Route as ForbiddenRouteImport } from './routes/forbidden'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HolidaysRouteImport } from './routes/holidays'
+import { Route as ManageFormsRouteImport } from './routes/manage-forms'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PermissionsRouteImport } from './routes/permissions'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -34,6 +36,9 @@ import { Route as CustomersNewRouteImport } from './routes/customers.new'
 import { Route as DealsIndexRouteImport } from './routes/deals.index'
 import { Route as DealsIdRouteImport } from './routes/deals.$id'
 import { Route as DealsNewRouteImport } from './routes/deals.new'
+import { Route as EltsIndexRouteImport } from './routes/elts.index'
+import { Route as EltsIdRouteImport } from './routes/elts.$id'
+import { Route as EltsNewRouteImport } from './routes/elts.new'
 import { Route as ScansIndexRouteImport } from './routes/scans.index'
 import { Route as ScansIdRouteImport } from './routes/scans.$id'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -71,6 +76,11 @@ const DealsRoute = DealsRouteImport.update({
   path: '/deals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EltsRoute = EltsRouteImport.update({
+  id: '/elts',
+  path: '/elts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmailSmtpRoute = EmailSmtpRouteImport.update({
   id: '/email-smtp',
   path: '/email-smtp',
@@ -89,6 +99,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const HolidaysRoute = HolidaysRouteImport.update({
   id: '/holidays',
   path: '/holidays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManageFormsRoute = ManageFormsRouteImport.update({
+  id: '/manage-forms',
+  path: '/manage-forms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -176,6 +191,21 @@ const DealsNewRoute = DealsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => DealsRoute,
 } as any)
+const EltsIndexRoute = EltsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EltsRoute,
+} as any)
+const EltsIdRoute = EltsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => EltsRoute,
+} as any)
+const EltsNewRoute = EltsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => EltsRoute,
+} as any)
 const ScansIndexRoute = ScansIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -262,10 +292,12 @@ export interface FileRoutesByFullPath {
   '/branding': typeof BrandingRoute
   '/customers': typeof CustomersRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
+  '/elts': typeof EltsRouteWithChildren
   '/email-smtp': typeof EmailSmtpRoute
   '/forbidden': typeof ForbiddenRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/holidays': typeof HolidaysRoute
+  '/manage-forms': typeof ManageFormsRoute
   '/notifications': typeof NotificationsRoute
   '/permissions': typeof PermissionsRoute
   '/profile': typeof ProfileRoute
@@ -281,6 +313,8 @@ export interface FileRoutesByFullPath {
   '/customers/new': typeof CustomersNewRoute
   '/deals/$id': typeof DealsIdRoute
   '/deals/new': typeof DealsNewRoute
+  '/elts/$id': typeof EltsIdRoute
+  '/elts/new': typeof EltsNewRoute
   '/scans/$id': typeof ScansIdRoute
   '/settings/email-smtp': typeof SettingsEmailSmtpRoute
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
@@ -294,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/users/new': typeof UsersNewRoute
   '/customers/': typeof CustomersIndexRoute
   '/deals/': typeof DealsIndexRoute
+  '/elts/': typeof EltsIndexRoute
   '/scans/': typeof ScansIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/shortcuts/': typeof ShortcutsIndexRoute
@@ -307,6 +342,7 @@ export interface FileRoutesByTo {
   '/forbidden': typeof ForbiddenRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/holidays': typeof HolidaysRoute
+  '/manage-forms': typeof ManageFormsRoute
   '/notifications': typeof NotificationsRoute
   '/permissions': typeof PermissionsRoute
   '/profile': typeof ProfileRoute
@@ -317,6 +353,8 @@ export interface FileRoutesByTo {
   '/customers/new': typeof CustomersNewRoute
   '/deals/$id': typeof DealsIdRoute
   '/deals/new': typeof DealsNewRoute
+  '/elts/$id': typeof EltsIdRoute
+  '/elts/new': typeof EltsNewRoute
   '/scans/$id': typeof ScansIdRoute
   '/settings/email-smtp': typeof SettingsEmailSmtpRoute
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
@@ -330,6 +368,7 @@ export interface FileRoutesByTo {
   '/users/new': typeof UsersNewRoute
   '/customers': typeof CustomersIndexRoute
   '/deals': typeof DealsIndexRoute
+  '/elts': typeof EltsIndexRoute
   '/scans': typeof ScansIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/shortcuts': typeof ShortcutsIndexRoute
@@ -342,10 +381,12 @@ export interface FileRoutesById {
   '/branding': typeof BrandingRoute
   '/customers': typeof CustomersRouteWithChildren
   '/deals': typeof DealsRouteWithChildren
+  '/elts': typeof EltsRouteWithChildren
   '/email-smtp': typeof EmailSmtpRoute
   '/forbidden': typeof ForbiddenRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/holidays': typeof HolidaysRoute
+  '/manage-forms': typeof ManageFormsRoute
   '/notifications': typeof NotificationsRoute
   '/permissions': typeof PermissionsRoute
   '/profile': typeof ProfileRoute
@@ -361,6 +402,8 @@ export interface FileRoutesById {
   '/customers/new': typeof CustomersNewRoute
   '/deals/$id': typeof DealsIdRoute
   '/deals/new': typeof DealsNewRoute
+  '/elts/$id': typeof EltsIdRoute
+  '/elts/new': typeof EltsNewRoute
   '/scans/$id': typeof ScansIdRoute
   '/settings/email-smtp': typeof SettingsEmailSmtpRoute
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
@@ -374,6 +417,7 @@ export interface FileRoutesById {
   '/users/new': typeof UsersNewRoute
   '/customers/': typeof CustomersIndexRoute
   '/deals/': typeof DealsIndexRoute
+  '/elts/': typeof EltsIndexRoute
   '/scans/': typeof ScansIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/shortcuts/': typeof ShortcutsIndexRoute
@@ -387,10 +431,12 @@ export interface FileRouteTypes {
     | '/branding'
     | '/customers'
     | '/deals'
+    | '/elts'
     | '/email-smtp'
     | '/forbidden'
     | '/forgot-password'
     | '/holidays'
+    | '/manage-forms'
     | '/notifications'
     | '/permissions'
     | '/profile'
@@ -406,6 +452,8 @@ export interface FileRouteTypes {
     | '/customers/new'
     | '/deals/$id'
     | '/deals/new'
+    | '/elts/$id'
+    | '/elts/new'
     | '/scans/$id'
     | '/settings/email-smtp'
     | '/settings/role-permissions'
@@ -419,6 +467,7 @@ export interface FileRouteTypes {
     | '/users/new'
     | '/customers/'
     | '/deals/'
+    | '/elts/'
     | '/scans/'
     | '/settings/'
     | '/shortcuts/'
@@ -432,6 +481,7 @@ export interface FileRouteTypes {
     | '/forbidden'
     | '/forgot-password'
     | '/holidays'
+    | '/manage-forms'
     | '/notifications'
     | '/permissions'
     | '/profile'
@@ -442,6 +492,8 @@ export interface FileRouteTypes {
     | '/customers/new'
     | '/deals/$id'
     | '/deals/new'
+    | '/elts/$id'
+    | '/elts/new'
     | '/scans/$id'
     | '/settings/email-smtp'
     | '/settings/role-permissions'
@@ -455,6 +507,7 @@ export interface FileRouteTypes {
     | '/users/new'
     | '/customers'
     | '/deals'
+    | '/elts'
     | '/scans'
     | '/settings'
     | '/shortcuts'
@@ -466,10 +519,12 @@ export interface FileRouteTypes {
     | '/branding'
     | '/customers'
     | '/deals'
+    | '/elts'
     | '/email-smtp'
     | '/forbidden'
     | '/forgot-password'
     | '/holidays'
+    | '/manage-forms'
     | '/notifications'
     | '/permissions'
     | '/profile'
@@ -485,6 +540,8 @@ export interface FileRouteTypes {
     | '/customers/new'
     | '/deals/$id'
     | '/deals/new'
+    | '/elts/$id'
+    | '/elts/new'
     | '/scans/$id'
     | '/settings/email-smtp'
     | '/settings/role-permissions'
@@ -498,6 +555,7 @@ export interface FileRouteTypes {
     | '/users/new'
     | '/customers/'
     | '/deals/'
+    | '/elts/'
     | '/scans/'
     | '/settings/'
     | '/shortcuts/'
@@ -510,10 +568,12 @@ export interface RootRouteChildren {
   BrandingRoute: typeof BrandingRoute
   CustomersRoute: typeof CustomersRouteWithChildren
   DealsRoute: typeof DealsRouteWithChildren
+  EltsRoute: typeof EltsRouteWithChildren
   EmailSmtpRoute: typeof EmailSmtpRoute
   ForbiddenRoute: typeof ForbiddenRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HolidaysRoute: typeof HolidaysRoute
+  ManageFormsRoute: typeof ManageFormsRoute
   NotificationsRoute: typeof NotificationsRoute
   PermissionsRoute: typeof PermissionsRoute
   ProfileRoute: typeof ProfileRoute
@@ -557,6 +617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DealsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/elts': {
+      id: '/elts'
+      path: '/elts'
+      fullPath: '/elts'
+      preLoaderRoute: typeof EltsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/email-smtp': {
       id: '/email-smtp'
       path: '/email-smtp'
@@ -583,6 +650,13 @@ declare module '@tanstack/react-router' {
       path: '/holidays'
       fullPath: '/holidays'
       preLoaderRoute: typeof HolidaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manage-forms': {
+      id: '/manage-forms'
+      path: '/manage-forms'
+      fullPath: '/manage-forms'
+      preLoaderRoute: typeof ManageFormsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -703,6 +777,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/deals/new'
       preLoaderRoute: typeof DealsNewRouteImport
       parentRoute: typeof DealsRoute
+    }
+    '/elts/': {
+      id: '/elts/'
+      path: '/'
+      fullPath: '/elts/'
+      preLoaderRoute: typeof EltsIndexRouteImport
+      parentRoute: typeof EltsRoute
+    }
+    '/elts/$id': {
+      id: '/elts/$id'
+      path: '/$id'
+      fullPath: '/elts/$id'
+      preLoaderRoute: typeof EltsIdRouteImport
+      parentRoute: typeof EltsRoute
+    }
+    '/elts/new': {
+      id: '/elts/new'
+      path: '/new'
+      fullPath: '/elts/new'
+      preLoaderRoute: typeof EltsNewRouteImport
+      parentRoute: typeof EltsRoute
     }
     '/scans/': {
       id: '/scans/'
@@ -849,6 +944,20 @@ const DealsRouteChildren: DealsRouteChildren = {
 
 const DealsRouteWithChildren = DealsRoute._addFileChildren(DealsRouteChildren)
 
+interface EltsRouteChildren {
+  EltsIdRoute: typeof EltsIdRoute
+  EltsNewRoute: typeof EltsNewRoute
+  EltsIndexRoute: typeof EltsIndexRoute
+}
+
+const EltsRouteChildren: EltsRouteChildren = {
+  EltsIdRoute: EltsIdRoute,
+  EltsNewRoute: EltsNewRoute,
+  EltsIndexRoute: EltsIndexRoute,
+}
+
+const EltsRouteWithChildren = EltsRoute._addFileChildren(EltsRouteChildren)
+
 interface ScansRouteChildren {
   ScansIdRoute: typeof ScansIdRoute
   ScansIndexRoute: typeof ScansIndexRoute
@@ -932,10 +1041,12 @@ const rootRouteChildren: RootRouteChildren = {
   BrandingRoute: BrandingRoute,
   CustomersRoute: CustomersRouteWithChildren,
   DealsRoute: DealsRouteWithChildren,
+  EltsRoute: EltsRouteWithChildren,
   EmailSmtpRoute: EmailSmtpRoute,
   ForbiddenRoute: ForbiddenRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HolidaysRoute: HolidaysRoute,
+  ManageFormsRoute: ManageFormsRoute,
   NotificationsRoute: NotificationsRoute,
   PermissionsRoute: PermissionsRoute,
   ProfileRoute: ProfileRoute,

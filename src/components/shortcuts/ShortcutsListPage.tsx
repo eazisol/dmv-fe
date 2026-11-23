@@ -1,15 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Eye,
-  FileUp,
-  Loader2,
-  Pencil,
-  Plus,
-  Star,
-  Trash2,
-} from "lucide-react";
+import { Eye, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -29,10 +21,14 @@ import {
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
 import { cn } from "@/lib/utils";
 
-export function ShortcutsListPage() {
+type ShortcutsListPageProps = {
+  /** When true, omit PageHeader (parent supplies title, e.g. Manage Form tabs). */
+  embedded?: boolean;
+};
+
+export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
   const canModify = usePermission({ route: cfg.permissionRoute, action: "modify" });
   const canDelete = usePermission({ route: cfg.permissionRoute, action: "delete" });
   const [page, setPage] = useState(1);
@@ -79,23 +75,6 @@ export function ShortcutsListPage() {
     },
   });
 
-  const importMutation = useMutation({
-    mutationFn: (file: File) => shortcutsService.importPdf(file),
-    onSuccess: (res) => {
-      const result = res.data;
-      toast.success(
-        res.message ||
-          `Import complete: ${result?.created ?? 0} created, ${result?.updated ?? 0} updated`,
-      );
-      if (result?.errors?.length) {
-        toast.message("Some rows had issues", {
-          description: result.errors.slice(0, 3).join(" · "),
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: cfg.queryKey });
-    },
-  });
-
   const columns = useMemo<DataTableColumn<ApiShortcutListItem>[]>(
     () => [
       {
@@ -114,40 +93,39 @@ export function ShortcutsListPage() {
         ),
       },
       {
-        id: "favorite",
-        header: "",
-        width: "2.5rem",
-        cell: (row) => (
-          <button
-            type="button"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted disabled:opacity-50"
-            disabled={!canModify || favoriteMutation.isPending}
-            aria-label={row.isFavorite ? "Unmark favorite" : "Mark favorite"}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (!canModify) return;
-              favoriteMutation.mutate(row, {
-                onError: (err) => notifyApiError(err, "Failed to update favorite"),
-              });
-            }}
-          >
-            <Star
-              className={cn(
-                "h-4 w-4",
-                row.isFavorite
-                  ? "fill-amber-400 text-amber-500"
-                  : "text-muted-foreground",
-              )}
-            />
-          </button>
-        ),
-      },
-      {
         id: "name",
         header: "Name",
-        truncate: true,
+        truncate: false,
         width: "22%",
-        cell: (row) => row.name || "—",
+        cell: (row) => (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <button
+              type="button"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-muted disabled:opacity-50"
+              disabled={!canModify || favoriteMutation.isPending}
+              aria-label={row.isFavorite ? "Unmark favorite" : "Mark favorite"}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (!canModify) return;
+                favoriteMutation.mutate(row, {
+                  onError: (err) => notifyApiError(err, "Failed to update favorite"),
+                });
+              }}
+            >
+              <Star
+                className={cn(
+                  "h-4 w-4",
+                  row.isFavorite
+                    ? "fill-amber-400 text-amber-500"
+                    : "text-muted-foreground",
+                )}
+              />
+            </button>
+            <span className="min-w-0 truncate" title={row.name || undefined}>
+              {row.name || "—"}
+            </span>
+          </div>
+        ),
       },
       {
         id: "street",
@@ -229,56 +207,24 @@ export function ShortcutsListPage() {
 
   const hasActiveFilters = Boolean(search);
 
-  return (
-    <RequirePermission route={cfg.permissionRoute} action="read">
+  const modifyActions = (
+    <Can route={cfg.permissionRoute} action="modify">
+      <Button size="sm" asChild>
+        <Link to={cfg.newPath}>
+          <Plus className="h-4 w-4" />
+          {cfg.labels.addButton}
+        </Link>
+      </Button>
+    </Can>
+  );
+
+  const listBody = (
       <div>
-        <PageHeader
-          title={cfg.labels.moduleTitle}
-          actions={
-            <Can route={cfg.permissionRoute} action="modify">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  className="hidden"
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    try {
-                      toast.message("Importing PDF…", {
-                        description: "OCR can take a few minutes for large files.",
-                      });
-                      await importMutation.mutateAsync(file);
-                    } catch (err) {
-                      notifyApiError(err, "Failed to import PDF");
-                    }
-                  }}
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={importMutation.isPending}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  {importMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <FileUp className="h-4 w-4" />
-                  )}
-                  {importMutation.isPending ? "Importing…" : cfg.labels.importButton}
-                </Button>
-                <Button size="sm" asChild>
-                  <Link to={cfg.newPath}>
-                    <Plus className="h-4 w-4" />
-                    {cfg.labels.addButton}
-                  </Link>
-                </Button>
-              </div>
-            </Can>
-          }
-        />
+        {embedded ? (
+          <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{modifyActions}</div>
+        ) : (
+          <PageHeader title={cfg.labels.moduleTitle} actions={modifyActions} />
+        )}
 
         <DataTable
           columns={columns}
@@ -307,7 +253,7 @@ export function ShortcutsListPage() {
           emptyState={{
             title: cfg.labels.emptyTitle,
             description: canModify
-              ? "Register a shortcut or import from a PDF export."
+              ? "Register your own internal shortcut codes used in this system."
               : "No shortcuts match your filters.",
             action: hasActiveFilters ? (
               <Button
@@ -321,23 +267,12 @@ export function ShortcutsListPage() {
                 Clear search
               </Button>
             ) : canModify ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={importMutation.isPending}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <FileUp className="h-4 w-4" />
-                  {cfg.labels.importButton}
-                </Button>
-                <Button size="sm" asChild>
-                  <Link to={cfg.newPath}>
-                    <Plus className="h-4 w-4" />
-                    {cfg.labels.addButton}
-                  </Link>
-                </Button>
-              </div>
+              <Button size="sm" asChild>
+                <Link to={cfg.newPath}>
+                  <Plus className="h-4 w-4" />
+                  {cfg.labels.addButton}
+                </Link>
+              </Button>
             ) : undefined,
           }}
           rowActions={rowActions}
@@ -405,6 +340,15 @@ export function ShortcutsListPage() {
           </div>
         ) : null}
       </div>
+  );
+
+  if (embedded) {
+    return listBody;
+  }
+
+  return (
+    <RequirePermission route={cfg.permissionRoute} action="read">
+      {listBody}
     </RequirePermission>
   );
 }

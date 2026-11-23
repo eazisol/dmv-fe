@@ -12,7 +12,7 @@ export type DealFormValues = {
   outOfStateDelivery: boolean;
   customerDemand: boolean;
   purchaseOrLeaseId: string;
-  shortcut: string;
+  shortcutId: string;
   buyerTypeId: string;
   driverLicense: string;
   lastName: string;
@@ -20,7 +20,7 @@ export type DealFormValues = {
   middleName: string;
 
   secondOwnerRelationId: string;
-  secondShortcut: string;
+  secondShortcutId: string;
   secondBuyerTypeId: string;
   secondDriverLicense: string;
   secondLastName: string;
@@ -37,7 +37,7 @@ export type DealFormValues = {
   phone: string;
   email: string;
 
-  eltNumber: string;
+  eltNumberId: string;
   lienholderName: string;
   showLienholderAddress: boolean;
   lienholderStreetLine1: string;
@@ -79,7 +79,7 @@ export const emptyDealFormValues: DealFormValues = {
   outOfStateDelivery: false,
   customerDemand: false,
   purchaseOrLeaseId: "",
-  shortcut: "",
+  shortcutId: "",
   buyerTypeId: "",
   driverLicense: "",
   lastName: "",
@@ -87,7 +87,7 @@ export const emptyDealFormValues: DealFormValues = {
   middleName: "",
 
   secondOwnerRelationId: "",
-  secondShortcut: "",
+  secondShortcutId: "",
   secondBuyerTypeId: "",
   secondDriverLicense: "",
   secondLastName: "",
@@ -104,7 +104,7 @@ export const emptyDealFormValues: DealFormValues = {
   phone: "",
   email: "",
 
-  eltNumber: "",
+  eltNumberId: "",
   lienholderName: "",
   showLienholderAddress: true,
   lienholderStreetLine1: "",
@@ -146,7 +146,7 @@ export const createDealFormSchema = z.object({
   outOfStateDelivery: z.boolean(),
   customerDemand: z.boolean(),
   purchaseOrLeaseId: requiredText("Purchase or lease"),
-  shortcut: optionalString,
+  shortcutId: optionalString,
   buyerTypeId: requiredText("Buyer type"),
   driverLicense: optionalString,
   lastName: requiredText("Last name"),
@@ -154,7 +154,7 @@ export const createDealFormSchema = z.object({
   middleName: optionalString,
 
   secondOwnerRelationId: requiredText("Second owner relation"),
-  secondShortcut: optionalString,
+  secondShortcutId: optionalString,
   secondBuyerTypeId: requiredText("Second buyer type"),
   secondDriverLicense: optionalString,
   secondLastName: optionalString,
@@ -176,7 +176,7 @@ export const createDealFormSchema = z.object({
       message: "Enter a valid email",
     }),
 
-  eltNumber: optionalString,
+  eltNumberId: optionalString,
   lienholderName: optionalString,
   showLienholderAddress: z.boolean(),
   lienholderStreetLine1: optionalString,
@@ -232,14 +232,14 @@ export function toCreateDealPayload(values: DealFormValues): DealPayload {
     outOfStateDelivery: values.outOfStateDelivery,
     customerDemand: values.customerDemand,
     purchaseOrLeaseId: values.purchaseOrLeaseId,
-    shortcut: emptyToNull(values.shortcut),
+    shortcutId: emptyToNull(values.shortcutId),
     buyerTypeId: values.buyerTypeId,
     driverLicense: emptyToNull(values.driverLicense),
     lastName: values.lastName.trim(),
     firstName: values.firstName.trim(),
     middleName: emptyToNull(values.middleName),
     secondOwnerRelationId: values.secondOwnerRelationId,
-    secondShortcut: emptyToNull(values.secondShortcut),
+    secondShortcutId: emptyToNull(values.secondShortcutId),
     secondBuyerTypeId: values.secondBuyerTypeId,
     secondDriverLicense: emptyToNull(values.secondDriverLicense),
     secondLastName: emptyToNull(values.secondLastName),
@@ -254,7 +254,7 @@ export function toCreateDealPayload(values: DealFormValues): DealPayload {
     country: emptyToNull(values.country),
     phone: emptyToNull(values.phone),
     email: emptyToNull(values.email),
-    eltNumber: emptyToNull(values.eltNumber),
+    eltNumberId: emptyToNull(values.eltNumberId),
     lienholderName: emptyToNull(values.lienholderName),
     showLienholderAddress: values.showLienholderAddress,
     lienholderStreetLine1: emptyToNull(values.lienholderStreetLine1),
@@ -299,14 +299,14 @@ export function dealToFormValues(deal: ApiDeal): DealFormValues {
     outOfStateDelivery: deal.outOfStateDelivery,
     customerDemand: deal.customerDemand,
     purchaseOrLeaseId: deal.purchaseOrLeaseId ?? "",
-    shortcut: deal.shortcut ?? "",
+    shortcutId: deal.shortcutId ?? "",
     buyerTypeId: deal.buyerTypeId ?? "",
     driverLicense: deal.driverLicense ?? "",
     lastName: deal.lastName ?? "",
     firstName: deal.firstName ?? "",
     middleName: deal.middleName ?? "",
     secondOwnerRelationId: deal.secondOwnerRelationId ?? "",
-    secondShortcut: deal.secondShortcut ?? "",
+    secondShortcutId: deal.secondShortcutId ?? "",
     secondBuyerTypeId: deal.secondBuyerTypeId ?? "",
     secondDriverLicense: deal.secondDriverLicense ?? "",
     secondLastName: deal.secondLastName ?? "",
@@ -321,7 +321,7 @@ export function dealToFormValues(deal: ApiDeal): DealFormValues {
     country: deal.country ?? "",
     phone: deal.phone ?? "",
     email: deal.email ?? "",
-    eltNumber: deal.eltNumber ?? "",
+    eltNumberId: deal.eltNumberId ?? "",
     lienholderName: deal.lienholderName ?? "",
     showLienholderAddress: deal.showLienholderAddress,
     lienholderStreetLine1: deal.lienholderStreetLine1 ?? "",

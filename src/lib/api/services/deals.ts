@@ -37,7 +37,9 @@ export interface ApiDeal {
   purchaseOrLeaseId: string;
   purchaseOrLeaseName?: string | null;
   purchaseOrLeaseCode?: string | null;
+  shortcutId: string | null;
   shortcut: string | null;
+  shortcutName?: string | null;
   buyerTypeId: string;
   buyerTypeName?: string | null;
   buyerTypeCode?: string | null;
@@ -48,7 +50,9 @@ export interface ApiDeal {
   secondOwnerRelationId: string;
   secondOwnerRelationName?: string | null;
   secondOwnerRelationCode?: string | null;
+  secondShortcutId: string | null;
   secondShortcut: string | null;
+  secondShortcutName?: string | null;
   secondBuyerTypeId: string;
   secondBuyerTypeName?: string | null;
   secondBuyerTypeCode?: string | null;
@@ -65,7 +69,9 @@ export interface ApiDeal {
   country: string | null;
   phone: string | null;
   email: string | null;
+  eltNumberId: string | null;
   eltNumber: string | null;
+  eltNumberName?: string | null;
   lienholderName: string | null;
   showLienholderAddress: boolean;
   lienholderStreetLine1: string | null;
@@ -113,6 +119,7 @@ export interface DealPayload {
   outOfStateDelivery: boolean;
   customerDemand: boolean;
   purchaseOrLeaseId: string;
+  shortcutId?: string | null;
   shortcut?: string | null;
   buyerTypeId: string;
   driverLicense?: string | null;
@@ -120,6 +127,7 @@ export interface DealPayload {
   firstName: string;
   middleName?: string | null;
   secondOwnerRelationId: string;
+  secondShortcutId?: string | null;
   secondShortcut?: string | null;
   secondBuyerTypeId: string;
   secondDriverLicense?: string | null;
@@ -135,6 +143,7 @@ export interface DealPayload {
   country?: string | null;
   phone?: string | null;
   email?: string | null;
+  eltNumberId?: string | null;
   eltNumber?: string | null;
   lienholderName?: string | null;
   showLienholderAddress: boolean;

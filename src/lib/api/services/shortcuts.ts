@@ -47,14 +47,6 @@ export interface CreateShortcutPayload {
 
 export type UpdateShortcutPayload = CreateShortcutPayload;
 
-export interface ApiShortcutImportResult {
-  created: number;
-  updated: number;
-  skipped: number;
-  totalParsed: number;
-  errors: string[];
-}
-
 export const shortcutsService = {
   list: (params: {
     page: number;
@@ -85,16 +77,6 @@ export const shortcutsService = {
     http.put<ApiEnvelope<ApiShortcut>>(`Shortcuts/${id}`, payload),
 
   remove: (id: string) => http.delete<ApiEnvelope<null>>(`Shortcuts/${id}`),
-
-  importPdf: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return http.post<ApiEnvelope<ApiShortcutImportResult>>(
-      "Shortcuts/import",
-      form,
-      { timeout: 600_000 },
-    );
-  },
 };
 
 export function shortcutDisplayName(

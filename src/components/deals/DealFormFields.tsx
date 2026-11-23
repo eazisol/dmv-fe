@@ -1,7 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFormContext } from "react-hook-form";
-import { Eraser, Eye, EyeOff, Save, Search } from "lucide-react";
+import { Eraser, Eye, EyeOff, Save } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +21,11 @@ import {
   dealsService,
   type ApiDealDefinition,
 } from "@/lib/api/services/deals";
+import { eltsService, type ApiEltListItem } from "@/lib/api/services/elts";
+import {
+  shortcutsService,
+  type ApiShortcutListItem,
+} from "@/lib/api/services/shortcuts";
 
 /** Equal-width cells — 5 fields per row from lg up. */
 const fieldGrid =
@@ -55,10 +60,37 @@ function findIdByCode(rows: ApiDealDefinition[], code: string) {
   return rows.find((row) => row.code === code)?.id ?? "";
 }
 
-function lookupSoon(label: string) {
-  toast.message(`${label} lookup`, {
-    description: "Lookup will connect when the related service is ready.",
+function codeNameLabel(code: string | null | undefined, name: string | null | undefined) {
+  const c = code?.trim();
+  const n = name?.trim();
+  if (c && n) return `${c} — ${n}`;
+  return c || n || null;
+}
+
+async function fetchShortcutOptions(search: string): Promise<SearchableSelectOption[]> {
+  const res = await shortcutsService.list({
+    page: 1,
+    pageSize: 25,
+    search,
+    isActive: true,
   });
+  return (res.data?.items ?? []).map((row: ApiShortcutListItem) => ({
+    value: row.id,
+    label: codeNameLabel(row.code, row.name) ?? row.id,
+  }));
+}
+
+async function fetchEltOptions(search: string): Promise<SearchableSelectOption[]> {
+  const res = await eltsService.list({
+    page: 1,
+    pageSize: 25,
+    search,
+    isActive: true,
+  });
+  return (res.data?.items ?? []).map((row: ApiEltListItem) => ({
+    value: row.id,
+    label: codeNameLabel(row.code, row.name) ?? row.id,
+  }));
 }
 
 function groupByType(rows: ApiDealDefinition[]) {
@@ -90,10 +122,34 @@ export function DealFormFields({
   const vehicleTypeId = watch("vehicleTypeId");
   const odometerUnitId = watch("odometerUnitId");
   const odometerStatusId = watch("odometerStatusId");
+  const shortcutId = watch("shortcutId");
+  const secondShortcutId = watch("secondShortcutId");
+  const eltNumberId = watch("eltNumberId");
 
   const { data: definitions = [] } = useQuery({
     queryKey: ["deals", "definitions"],
     queryFn: async () => (await dealsService.definitions()).data ?? [],
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: selectedShortcut } = useQuery({
+    queryKey: ["shortcuts", "by-id", shortcutId],
+    queryFn: async () => (await shortcutsService.getById(shortcutId)).data,
+    enabled: Boolean(shortcutId),
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: selectedSecondShortcut } = useQuery({
+    queryKey: ["shortcuts", "by-id", secondShortcutId],
+    queryFn: async () => (await shortcutsService.getById(secondShortcutId)).data,
+    enabled: Boolean(secondShortcutId),
+    staleTime: 5 * 60_000,
+  });
+
+  const { data: selectedElt } = useQuery({
+    queryKey: ["elts", "by-id", eltNumberId],
+    queryFn: async () => (await eltsService.getById(eltNumberId)).data,
+    enabled: Boolean(eltNumberId),
     staleTime: 5 * 60_000,
   });
 
@@ -193,23 +249,29 @@ export function DealFormFields({
 
       <Section title="Buyer" embedded={embedded} separated>
         <div className={fieldGrid}>
-          <TextField<DealFormValues>
-            name="shortcut"
+          <SearchableSelectField<DealFormValues>
+            name="shortcutId"
             label="Shortcut"
+            placeholder="Search shortcut…"
+            searchPlaceholder="Search code or name…"
             disabled={disabled}
-            rightSlot={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                disabled={disabled}
-                aria-label="Search shortcut"
-                onClick={() => lookupSoon("Shortcut")}
-              >
-                <Search className="h-3.5 w-3.5" />
-              </Button>
-            }
+            clearable
+            queryKey={["deals", "shortcut-options"]}
+            fetchOptions={fetchShortcutOptions}
+            selectedLabel={codeNameLabel(selectedShortcut?.code, selectedShortcut?.name)}
+            onSelect={async (option) => {
+              if (!option.value) return;
+              try {
+                const row = (await shortcutsService.getById(option.value)).data;
+                if (!row) return;
+                setValue("streetLine1", row.street ?? "", { shouldDirty: true });
+                setValue("city", row.city ?? "", { shouldDirty: true });
+                setValue("state", row.state ?? "", { shouldDirty: true });
+                setValue("zip", row.zip ?? "", { shouldDirty: true });
+              } catch {
+                /* keep selected id even if autofill fails */
+              }
+            }}
           />
           <TextField<DealFormValues>
             name="driverLicense"
@@ -259,7 +321,20 @@ export function DealFormFields({
             fetchOptions={filterOptions(secondOwnerRelationOptions)}
             selectedLabel={selectedLabel(secondOwnerRelationOptions, secondOwnerRelationId)}
           />
-          <TextField<DealFormValues> name="secondShortcut" label="Shortcut" disabled={disabled} />
+          <SearchableSelectField<DealFormValues>
+            name="secondShortcutId"
+            label="Shortcut"
+            placeholder="Search shortcut…"
+            searchPlaceholder="Search code or name…"
+            disabled={disabled}
+            clearable
+            queryKey={["deals", "second-shortcut-options"]}
+            fetchOptions={fetchShortcutOptions}
+            selectedLabel={codeNameLabel(
+              selectedSecondShortcut?.code,
+              selectedSecondShortcut?.name,
+            )}
+          />
           <TextField<DealFormValues>
             name="secondDriverLicense"
             label="Driver License"
@@ -436,23 +511,32 @@ export function DealFormFields({
         {showLienholderAddress ? (
           <div className="space-y-1.5">
             <div className="grid grid-cols-1 gap-x-2.5 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.35fr_1.35fr] [&>*]:min-w-0">
-              <TextField<DealFormValues>
-                name="eltNumber"
+              <SearchableSelectField<DealFormValues>
+                name="eltNumberId"
                 label="ELT #"
+                placeholder="Search ELT #…"
+                searchPlaceholder="Search code or lienholder…"
                 disabled={disabled}
-                rightSlot={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    disabled={disabled}
-                    aria-label="Search ELT #"
-                    onClick={() => lookupSoon("ELT #")}
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                  </Button>
-                }
+                clearable
+                queryKey={["deals", "elt-options"]}
+                fetchOptions={fetchEltOptions}
+                selectedLabel={codeNameLabel(selectedElt?.code, selectedElt?.name)}
+                onSelect={async (option) => {
+                  if (!option.value) {
+                    return;
+                  }
+                  try {
+                    const row = (await eltsService.getById(option.value)).data;
+                    if (!row) return;
+                    setValue("lienholderName", row.name ?? "", { shouldDirty: true });
+                    setValue("lienholderStreetLine1", row.street ?? "", { shouldDirty: true });
+                    setValue("lienholderCity", row.city ?? "", { shouldDirty: true });
+                    setValue("lienholderState", row.state ?? "", { shouldDirty: true });
+                    setValue("lienholderZip", row.zip ?? "", { shouldDirty: true });
+                  } catch {
+                    /* keep selected id even if autofill fails */
+                  }
+                }}
               />
               <TextField<DealFormValues>
                 name="lienholderName"
@@ -486,23 +570,26 @@ export function DealFormFields({
           </div>
         ) : (
           <div className={fieldGrid}>
-            <TextField<DealFormValues>
-              name="eltNumber"
+            <SearchableSelectField<DealFormValues>
+              name="eltNumberId"
               label="ELT #"
+              placeholder="Search ELT #…"
+              searchPlaceholder="Search code or lienholder…"
               disabled={disabled}
-              rightSlot={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  disabled={disabled}
-                  aria-label="Search ELT #"
-                  onClick={() => lookupSoon("ELT #")}
-                >
-                  <Search className="h-3.5 w-3.5" />
-                </Button>
-              }
+              clearable
+              queryKey={["deals", "elt-options"]}
+              fetchOptions={fetchEltOptions}
+              selectedLabel={codeNameLabel(selectedElt?.code, selectedElt?.name)}
+              onSelect={async (option) => {
+                if (!option.value) return;
+                try {
+                  const row = (await eltsService.getById(option.value)).data;
+                  if (!row) return;
+                  setValue("lienholderName", row.name ?? "", { shouldDirty: true });
+                } catch {
+                  /* keep selected id */
+                }
+              }}
             />
             <TextField<DealFormValues>
               name="lienholderName"

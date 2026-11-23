@@ -378,6 +378,15 @@ export function DealDetailPage() {
                     <Field label="Full name" value={fullName(deal.lastName, deal.firstName, deal.middleName)} />
                     <Field label="Buyer type" value={dash(deal.buyerTypeName)} />
                     <Field label="Driver license" value={dash(deal.driverLicense)} mono />
+                    <Field
+                      label="Shortcut"
+                      value={
+                        deal.shortcut && deal.shortcutName
+                          ? `${deal.shortcut} — ${deal.shortcutName}`
+                          : dash(deal.shortcut)
+                      }
+                      mono
+                    />
                   </div>
                 </DossierSection>
 
@@ -390,6 +399,15 @@ export function DealDetailPage() {
                     />
                     <Field label="Buyer type" value={dash(deal.secondBuyerTypeName)} />
                     <Field label="Driver license" value={dash(deal.secondDriverLicense)} mono />
+                    <Field
+                      label="Shortcut"
+                      value={
+                        deal.secondShortcut && deal.secondShortcutName
+                          ? `${deal.secondShortcut} — ${deal.secondShortcutName}`
+                          : dash(deal.secondShortcut)
+                      }
+                      mono
+                    />
                   </div>
                 </DossierSection>
 
@@ -456,7 +474,15 @@ export function DealDetailPage() {
                     <Field label="RS number" value={dash(deal.rsNumber)} mono />
                     <Field label="Salesperson #" value={dash(deal.salespersonNumber)} mono />
                     <Field label="Customer #" value={dash(deal.customerNumber)} mono />
-                    <Field label="ELT #" value={dash(deal.eltNumber)} mono />
+                    <Field
+                      label="ELT #"
+                      value={
+                        deal.eltNumber && deal.eltNumberName
+                          ? `${deal.eltNumber} — ${deal.eltNumberName}`
+                          : dash(deal.eltNumber)
+                      }
+                      mono
+                    />
                     <Field label="Lienholder" value={dash(deal.lienholderName)} />
                   </div>
                   <div className="mt-4 grid gap-4 border-t border-border/60 pt-4 sm:grid-cols-2">

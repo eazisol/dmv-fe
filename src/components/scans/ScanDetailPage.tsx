@@ -426,6 +426,7 @@ function Reg51FieldsView({
         <FieldGrid>
           {bool("purchaserSignaturePresent", "Purchaser signature present")}
           {text("purchaserSignatureName", "Purchaser signature name")}
+          {text("authorizedAgentName", "Authorized agent signature name")}
           {text("lienholder", "Lienholder")}
         </FieldGrid>
       </DossierSection>

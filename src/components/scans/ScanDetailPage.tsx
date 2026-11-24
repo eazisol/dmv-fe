@@ -21,16 +21,30 @@ import { Input } from "@/components/ui/input";
 import { Can, RequirePermission, usePermission } from "@/components/Permission";
 import { scanModuleConfig as cfg } from "@/lib/scan-module";
 import {
+  DOCUMENT_SCAN_TYPES,
   documentScansService,
   resolveUploadUrl,
+  type ApiDocumentEvidence,
   type ApiDocumentScan,
+  type ApiReg156Fields,
+  type ApiReg227Fields,
+  type ApiReg262Fields,
+  type ApiReg343Fields,
   type ApiReg397Fields,
+  type ApiReg51Fields,
+  type ApiScanFields,
 } from "@/lib/api/services/document-scans";
+import {
+  Reg156FieldsView,
+  Reg227FieldsView,
+  Reg262FieldsView,
+  Reg343FieldsView,
+} from "@/components/scans/ScanExtraFormViews";
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
-import { formatDateTime } from "@/lib/module-ui";
 import { cn } from "@/lib/utils";
 
-type FieldKey = keyof ApiReg397Fields;
+type Reg397FieldKey = keyof ApiReg397Fields;
+type Reg51FieldKey = keyof ApiReg51Fields;
 
 function dash(value: string | boolean | null | undefined) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
@@ -38,8 +52,43 @@ function dash(value: string | boolean | null | undefined) {
   return trimmed ? trimmed : "—";
 }
 
-function cloneFields(fields: ApiReg397Fields | null | undefined): ApiReg397Fields {
-  return structuredClone(fields ?? ({} as ApiReg397Fields));
+function cloneOf<T extends object>(fields: T | null | undefined): T {
+  return structuredClone(fields ?? ({} as T));
+}
+
+function heroBuyer(scan: ApiDocumentScan) {
+  return (
+    scan.reg343Fields?.buyerFullName ||
+    scan.reg156Fields?.buyerFullName ||
+    scan.reg262Fields?.buyerFullName ||
+    scan.reg227Fields?.buyerFullName ||
+    scan.reg51Fields?.buyerFullName ||
+    scan.fields?.buyerFullName ||
+    scan.customerName
+  );
+}
+
+function heroVin(scan: ApiDocumentScan) {
+  return (
+    scan.reg343Fields?.vin ||
+    scan.reg156Fields?.vin ||
+    scan.reg262Fields?.vin ||
+    scan.reg227Fields?.vin ||
+    scan.reg51Fields?.vin ||
+    scan.fields?.vin ||
+    scan.vin
+  );
+}
+
+function heroPlate(scan: ApiDocumentScan) {
+  return (
+    scan.reg343Fields?.licensePlateNumber ||
+    scan.reg156Fields?.licensePlateNumber ||
+    scan.reg262Fields?.licensePlateNumber ||
+    scan.reg227Fields?.licensePlateNumber ||
+    scan.reg51Fields?.temporaryLicensePlate ||
+    scan.fields?.temporaryLicensePlate
+  );
 }
 
 function Field({
@@ -149,10 +198,10 @@ function FieldsView({
 }: {
   fields: ApiReg397Fields | null | undefined;
   editing: boolean;
-  onChange: (key: FieldKey, value: string | boolean | null) => void;
+  onChange: (key: Reg397FieldKey, value: string | boolean | null) => void;
 }) {
   const f = fields ?? ({} as ApiReg397Fields);
-  const text = (key: FieldKey, label: string, mono = false, info?: string) => (
+  const text = (key: Reg397FieldKey, label: string, mono = false, info?: string) => (
     <Field
       label={label}
       value={f[key] as string | null | undefined}
@@ -162,7 +211,7 @@ function FieldsView({
       onChange={(v) => onChange(key, typeof v === "string" ? v : v == null ? null : String(v))}
     />
   );
-  const bool = (key: FieldKey, label: string, info?: string) => (
+  const bool = (key: Reg397FieldKey, label: string, info?: string) => (
     <Field
       label={label}
       value={(f[key] as boolean | null | undefined) ?? false}
@@ -273,10 +322,123 @@ function FieldsView({
   );
 }
 
+function Reg51FieldsView({
+  fields,
+  editing,
+  onChange,
+}: {
+  fields: ApiReg51Fields | null | undefined;
+  editing: boolean;
+  onChange: (key: Reg51FieldKey, value: string | boolean | null) => void;
+}) {
+  const f = fields ?? ({} as ApiReg51Fields);
+  const text = (key: Reg51FieldKey, label: string, mono = false, info?: string) => (
+    <Field
+      label={label}
+      value={f[key] as string | null | undefined}
+      mono={mono}
+      editing={editing}
+      info={info}
+      onChange={(v) => onChange(key, typeof v === "string" ? v : v == null ? null : String(v))}
+    />
+  );
+  const bool = (key: Reg51FieldKey, label: string, info?: string) => (
+    <Field
+      label={label}
+      value={(f[key] as boolean | null | undefined) ?? false}
+      editing={editing}
+      kind="bool"
+      info={info}
+      onChange={(v) => onChange(key, v)}
+    />
+  );
+
+  return (
+    <div className="space-y-4">
+      <DossierSection title="Header / identifiers" icon={<FileText className="h-3.5 w-3.5" />}>
+        <FieldGrid>
+          {text("dealNumber", "Deal #")}
+          {text("stockNumber", "Stock #")}
+          {text("custNumber", "Cust #")}
+          {text("dmvFees", "DMV fees")}
+          {text("reportNumber", "Report number", true)}
+          {text("officeNumber", "Office / title-workz #", true)}
+        </FieldGrid>
+      </DossierSection>
+
+      <DossierSection title="Vehicle & sale" icon={<Car className="h-3.5 w-3.5" />}>
+        <FieldGrid>
+          {text("dateSold", "Date sold")}
+          {text("dateOperated", "Date operated")}
+          {text("cost", "Cost")}
+          {bool("nrmInd", "NRM / IND")}
+          {text("temporaryLicensePlate", "Temporary license plate", true)}
+          {text("make", "Make")}
+          {text("yearModel", "Year")}
+          {text("model", "Model")}
+          {text("bodyType", "Body type")}
+          {text("motivePower", "Motive power")}
+          {text("numberOfAxles", "Number of axles")}
+          {text("unladenWeight", "Unladen weight")}
+          {text("vin", "VIN", true)}
+          {text("motorcycleEngineNumber", "M/C engine / additional ID")}
+          {text("lastRegisteredInStateOf", "Last registered in state of")}
+          {text("yearRegistered", "Year registered")}
+          {text("licensePlateNumber", "License plate number", true)}
+          {text("gvwr", "GVWR (pickups only)")}
+          {text("revivedJunkOrSalvageNumber", "Revived junk / salvage #")}
+          {text("countyOfResidence", "County of residence")}
+        </FieldGrid>
+      </DossierSection>
+
+      <DossierSection title="Sold to / purchaser" icon={<UserRound className="h-3.5 w-3.5" />}>
+        <FieldGrid>
+          {text("buyerFullName", "Sold to (buyer)")}
+          {text("driverLicenseOrId", "Driver license / ID", true)}
+          {text("purchaserPhysicalAddress", "Business or residence address")}
+          {text("purchaserAptSteNo", "Apt. / Ste. No.")}
+          {text("purchaserCity", "City")}
+          {text("purchaserState", "State")}
+          {text("purchaserZip", "Zip code")}
+          {text("purchaserMailingAddress", "Mailing address")}
+          {text("purchaserMailingAptSteNo", "Apt. / Ste. No.")}
+          {text("purchaserMailingCity", "City")}
+          {text("purchaserMailingState", "State")}
+          {text("purchaserMailingZip", "Zip code")}
+        </FieldGrid>
+      </DossierSection>
+
+      <DossierSection title="Dealer" icon={<CalendarDays className="h-3.5 w-3.5" />}>
+        <FieldGrid>
+          {text("dealerName", "Dealer name")}
+          {text("authorizedAgentName", "Authorized agent")}
+          {text("dealerAddress", "Dealer address")}
+          {text("dealerCity", "City")}
+          {text("dealerState", "State")}
+          {text("dealerZip", "Zip code")}
+          {text("dealerNumber", "Dealer number", true)}
+          {text("sellerPermitNumber", "Seller's permit number", true)}
+          {text("salespersonNumber", "Salesperson's number", true)}
+        </FieldGrid>
+      </DossierSection>
+
+      <DossierSection title="Signatures & lien" icon={<PenLine className="h-3.5 w-3.5" />}>
+        <FieldGrid>
+          {bool("purchaserSignaturePresent", "Purchaser signature present")}
+          {text("purchaserSignatureName", "Purchaser signature name")}
+          {text("lienholder", "Lienholder")}
+        </FieldGrid>
+      </DossierSection>
+
+      <EvidenceSection evidence={f.evidence} />
+    </div>
+  );
+}
+
 function EvidenceSection({
   evidence,
 }: {
-  evidence: ApiReg397Fields["evidence"];
+  evidence: ApiDocumentEvidence[] | null | undefined;
 }) {
   const items = evidence ?? [];
   if (items.length === 0) return null;
@@ -340,7 +502,7 @@ export function ScanDetailPage() {
   });
 
   const saveFieldsMutation = useMutation({
-    mutationFn: (fields: ApiReg397Fields) => documentScansService.updateFields(id, fields),
+    mutationFn: (fields: ApiScanFields) => documentScansService.updateFields(id, fields),
     onSuccess: (res) => {
       toast.success(res.message || "Scan fields updated");
       if (res.data) {
@@ -417,12 +579,18 @@ function ScanDetailBody({
   rescanning: boolean;
   saving: boolean;
   onRescan: () => Promise<void>;
-  onSaveFields: (fields: ApiReg397Fields) => Promise<boolean>;
+  onSaveFields: (fields: ApiScanFields) => Promise<boolean>;
 }) {
   const navigate = useNavigate();
+  const type = scan.documentType;
   const [showOcr, setShowOcr] = useState(false);
   const [editing, setEditing] = useState(startEditing);
-  const [draft, setDraft] = useState<ApiReg397Fields>(() => cloneFields(scan.fields));
+  const [draft397, setDraft397] = useState(() => cloneOf<ApiReg397Fields>(scan.fields));
+  const [draft51, setDraft51] = useState(() => cloneOf<ApiReg51Fields>(scan.reg51Fields));
+  const [draft227, setDraft227] = useState(() => cloneOf<ApiReg227Fields>(scan.reg227Fields));
+  const [draft262, setDraft262] = useState(() => cloneOf<ApiReg262Fields>(scan.reg262Fields));
+  const [draft156, setDraft156] = useState(() => cloneOf<ApiReg156Fields>(scan.reg156Fields));
+  const [draft343, setDraft343] = useState(() => cloneOf<ApiReg343Fields>(scan.reg343Fields));
   const fileUrl = resolveUploadUrl(scan.filePath);
 
   useEffect(() => {
@@ -431,13 +599,22 @@ function ScanDetailBody({
 
   useEffect(() => {
     if (!editing) {
-      setDraft(cloneFields(scan.fields));
+      setDraft397(cloneOf(scan.fields));
+      setDraft51(cloneOf(scan.reg51Fields));
+      setDraft227(cloneOf(scan.reg227Fields));
+      setDraft262(cloneOf(scan.reg262Fields));
+      setDraft156(cloneOf(scan.reg156Fields));
+      setDraft343(cloneOf(scan.reg343Fields));
     }
-  }, [scan.fields, editing]);
-
-  const setField = (key: FieldKey, value: string | boolean | null) => {
-    setDraft((prev) => ({ ...prev, [key]: value }));
-  };
+  }, [
+    scan.fields,
+    scan.reg51Fields,
+    scan.reg227Fields,
+    scan.reg262Fields,
+    scan.reg156Fields,
+    scan.reg343Fields,
+    editing,
+  ]);
 
   const setEditMode = (next: boolean) => {
     setEditing(next);
@@ -449,24 +626,50 @@ function ScanDetailBody({
     });
   };
 
+  const resetDrafts = () => {
+    setDraft397(cloneOf(scan.fields));
+    setDraft51(cloneOf(scan.reg51Fields));
+    setDraft227(cloneOf(scan.reg227Fields));
+    setDraft262(cloneOf(scan.reg262Fields));
+    setDraft156(cloneOf(scan.reg156Fields));
+    setDraft343(cloneOf(scan.reg343Fields));
+  };
+
   const openEdit = () => {
-    setDraft(cloneFields(scan.fields));
+    resetDrafts();
     setEditMode(true);
   };
 
   const exitEdit = () => {
-    setDraft(cloneFields(scan.fields));
+    resetDrafts();
     setEditMode(false);
   };
 
+  const currentDraft = (): ApiScanFields => {
+    switch (type) {
+      case DOCUMENT_SCAN_TYPES.REG_51:
+        return draft51;
+      case DOCUMENT_SCAN_TYPES.REG_227:
+        return draft227;
+      case DOCUMENT_SCAN_TYPES.REG_262:
+        return draft262;
+      case DOCUMENT_SCAN_TYPES.REG_156:
+        return draft156;
+      case DOCUMENT_SCAN_TYPES.REG_343:
+        return draft343;
+      default:
+        return draft397;
+    }
+  };
+
   const handleSave = async () => {
-    const ok = await onSaveFields(draft);
+    const ok = await onSaveFields(currentDraft());
     if (ok) setEditMode(false);
   };
 
-  const vehicleLine = [scan.modelYear ?? scan.fields?.yearModel, scan.make ?? scan.fields?.make]
-    .filter(Boolean)
-    .join(" ");
+  const buyerName = heroBuyer(scan);
+  const vin = heroVin(scan);
+  const tempPlate = heroPlate(scan);
 
   return (
     <div className="w-full space-y-4">
@@ -495,11 +698,9 @@ function ScanDetailBody({
                 </Link>
               </Button>
               <div className="space-y-0.5">
-               
                 <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
                   {scan.documentTypeLabel}
                 </h1>
-              
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
@@ -507,6 +708,10 @@ function ScanDetailBody({
                 </span>
                 <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
                   {scan.documentType}
+                </span>
+                <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
+                  Page {scan.sourcePageStart}
+                  {scan.sourcePageEnd !== scan.sourcePageStart ? `–${scan.sourcePageEnd}` : ""}
                 </span>
                 {editing ? (
                   <span className="inline-flex items-center rounded-full border border-amber-300/80 bg-amber-300 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-950">
@@ -611,7 +816,7 @@ function ScanDetailBody({
                 Buyer
               </div>
               <div className="text-sm text-white/90">
-                {dash(scan.fields?.buyerFullName || scan.customerName)}
+                {dash(buyerName || scan.customerName)}
               </div>
             </div>
             <span className="mx-3 hidden h-4 w-px bg-white/25 sm:inline-block" aria-hidden />
@@ -619,16 +824,14 @@ function ScanDetailBody({
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">
                 VIN
               </div>
-              <div className="font-mono text-[13px] text-white/90">{dash(scan.fields?.vin)}</div>
+              <div className="font-mono text-[13px] text-white/90">{dash(vin)}</div>
             </div>
             <span className="mx-3 hidden h-4 w-px bg-white/25 sm:inline-block" aria-hidden />
             <div className="min-w-0">
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">
-                Temp plate
+                Plate
               </div>
-              <div className="font-mono text-[13px] text-white/90">
-                {dash(scan.fields?.temporaryLicensePlate)}
-              </div>
+              <div className="font-mono text-[13px] text-white/90">{dash(tempPlate)}</div>
             </div>
           </div>
         </div>
@@ -640,11 +843,43 @@ function ScanDetailBody({
         </pre>
       ) : null}
 
-      <FieldsView
-        fields={editing ? draft : scan.fields}
-        editing={editing}
-        onChange={setField}
-      />
+      {type === DOCUMENT_SCAN_TYPES.REG_51 ? (
+        <Reg51FieldsView
+          fields={editing ? draft51 : scan.reg51Fields}
+          editing={editing}
+          onChange={(key, value) => setDraft51((prev) => ({ ...prev, [key]: value }))}
+        />
+      ) : type === DOCUMENT_SCAN_TYPES.REG_227 ? (
+        <Reg227FieldsView
+          fields={editing ? draft227 : scan.reg227Fields}
+          editing={editing}
+          onChange={(key, value) => setDraft227((prev) => ({ ...prev, [key]: value }))}
+        />
+      ) : type === DOCUMENT_SCAN_TYPES.REG_262 ? (
+        <Reg262FieldsView
+          fields={editing ? draft262 : scan.reg262Fields}
+          editing={editing}
+          onChange={(key, value) => setDraft262((prev) => ({ ...prev, [key]: value }))}
+        />
+      ) : type === DOCUMENT_SCAN_TYPES.REG_156 ? (
+        <Reg156FieldsView
+          fields={editing ? draft156 : scan.reg156Fields}
+          editing={editing}
+          onChange={(key, value) => setDraft156((prev) => ({ ...prev, [key]: value }))}
+        />
+      ) : type === DOCUMENT_SCAN_TYPES.REG_343 ? (
+        <Reg343FieldsView
+          fields={editing ? draft343 : scan.reg343Fields}
+          editing={editing}
+          onChange={(key, value) => setDraft343((prev) => ({ ...prev, [key]: value }))}
+        />
+      ) : (
+        <FieldsView
+          fields={editing ? draft397 : scan.fields}
+          editing={editing}
+          onChange={(key, value) => setDraft397((prev) => ({ ...prev, [key]: value }))}
+        />
+      )}
     </div>
   );
 }

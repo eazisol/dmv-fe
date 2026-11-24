@@ -5,6 +5,13 @@ import { Eye, Loader2, Pencil, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Can, RequirePermission, usePermission } from "@/components/Permission";
 import {
   DataTable,
@@ -18,6 +25,7 @@ import {
 } from "@/components/form";
 import { scanModuleConfig as cfg } from "@/lib/scan-module";
 import {
+  DOCUMENT_SCAN_TYPE_OPTIONS,
   documentScansService,
   type ApiDocumentScanListItem,
 } from "@/lib/api/services/document-scans";
@@ -40,6 +48,36 @@ async function fetchCustomerFilterOptions(search: string): Promise<SearchableSel
     value: row.id,
     label: `${customerDisplayName(row)} (${row.customerNumber})`,
   }));
+}
+
+function ScansDocumentTypeFilter({
+  documentType,
+  onDocumentTypeChange,
+}: {
+  documentType: string;
+  onDocumentTypeChange: (value: string) => void;
+}) {
+  return (
+    <Select
+      value={documentType || "all"}
+      onValueChange={(value) => onDocumentTypeChange(value === "all" ? "" : value)}
+    >
+      <SelectTrigger
+        className="h-9 w-full min-w-[14rem] sm:w-72 [&>span]:whitespace-nowrap"
+        aria-label="Filter by document type"
+      >
+        <SelectValue placeholder="All documents" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">All documents</SelectItem>
+        {DOCUMENT_SCAN_TYPE_OPTIONS.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 function ScansCustomerFilter({
@@ -99,6 +137,7 @@ export function ScansListPage() {
   const canDelete = usePermission({ route: cfg.permissionRoute, action: "delete" });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [documentType, setDocumentType] = useState("");
   const [customerId, setCustomerId] = useState("");
   const [customerLabel, setCustomerLabel] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<ApiDocumentScanListItem | null>(null);
@@ -107,13 +146,14 @@ export function ScansListPage() {
   });
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: [...cfg.queryKey, { page, pageSize, search, customerId }],
+    queryKey: [...cfg.queryKey, { page, pageSize, search, documentType, customerId }],
     queryFn: async () =>
       (
         await documentScansService.list({
           page,
           pageSize,
           search,
+          documentType: documentType || undefined,
           customerId: customerId || undefined,
         })
       ).data,
@@ -148,10 +188,21 @@ export function ScansListPage() {
   const columns = useMemo<DataTableColumn<ApiDocumentScanListItem>[]>(
     () => [
       {
+        id: "form",
+        header: "Form",
+        width: "7.5rem",
+        accessor: (row) => row.documentType,
+        cell: (row) => (
+          <span className="inline-flex items-center rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-foreground">
+            {row.documentType || "—"}
+          </span>
+        ),
+      },
+      {
         id: "type",
         header: "Document",
         truncate: true,
-        width: "28%",
+        width: "22%",
         accessor: (row) => row.documentTypeLabel,
         cell: (row) => (
           <Link
@@ -185,7 +236,7 @@ export function ScansListPage() {
         id: "vin",
         header: "VIN",
         truncate: true,
-        width: "14%",
+        width: "13%",
         cell: (row) =>
           row.vin ? <span className="font-mono text-xs">{row.vin}</span> : "—",
       },
@@ -193,20 +244,20 @@ export function ScansListPage() {
         id: "vehicle",
         header: "Vehicle",
         truncate: true,
-        width: "12%",
+        width: "11%",
         cell: (row) => [row.modelYear, row.make].filter(Boolean).join(" ") || "—",
       },
       {
         id: "status",
         header: "Status",
-        width: "8rem",
+        width: "7.5rem",
         cell: (row) => <StatusBadge status={row.status} />,
       },
       {
         id: "scanned",
         header: "Scanned",
         truncate: true,
-        width: "12%",
+        width: "11%",
         cell: (row) => formatDateTime(row.createdDate),
       },
     ],
@@ -245,10 +296,11 @@ export function ScansListPage() {
     [canDelete, canModify, navigate],
   );
 
-  const hasActiveFilters = Boolean(search) || Boolean(customerId);
+  const hasActiveFilters = Boolean(search) || Boolean(documentType) || Boolean(customerId);
 
   function clearFilters() {
     clearSearch();
+    setDocumentType("");
     setCustomerId("");
     setCustomerLabel(null);
     setPage(1);
@@ -320,22 +372,31 @@ export function ScansListPage() {
             "aria-label": `Search ${cfg.labels.itemLabel}`,
           }}
           filters={
-            <ScansCustomerFilter
-              customerId={customerId}
-              customerLabel={customerLabel}
-              onCustomerChange={(id, label) => {
-                setCustomerId(id);
-                setCustomerLabel(label);
-                setPage(1);
-              }}
-            />
+            <>
+              <ScansDocumentTypeFilter
+                documentType={documentType}
+                onDocumentTypeChange={(value) => {
+                  setDocumentType(value);
+                  setPage(1);
+                }}
+              />
+              <ScansCustomerFilter
+                customerId={customerId}
+                customerLabel={customerLabel}
+                onCustomerChange={(id, label) => {
+                  setCustomerId(id);
+                  setCustomerLabel(label);
+                  setPage(1);
+                }}
+              />
+            </>
           }
           emptyState={{
             title: cfg.labels.emptyTitle,
             description: hasActiveFilters
-              ? "No scans match your search or customer filter."
+              ? "No scans match your search or filters."
               : canModify
-                ? "Scan a REG 397 (new vehicle registration) PDF to add the first entry."
+                ? "Scan a multi-page DMV PDF (REG 397 / 51 / 227 / 262 / 156 / 343) to add entries."
                 : "No scans match your filters.",
             action: hasActiveFilters ? (
               <Button variant="outline" size="sm" onClick={clearFilters}>

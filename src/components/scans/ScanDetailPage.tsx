@@ -395,6 +395,12 @@ function Reg51FieldsView({
         <FieldGrid>
           {text("buyerFullName", "Sold to (buyer)")}
           {text("driverLicenseOrId", "Driver license / ID", true)}
+          {text("coOwnerAndOr", "AND / OR")}
+          {text("coOwnerLastName", "Last (2)")}
+          {text("coOwnerFirstName", "First (2)")}
+          {text("coOwnerMiddleName", "Middle (2)")}
+          {text("coOwnerSuffix", "Suffix (2)")}
+          {text("coOwnerDriverLicenseOrId", "Driver license / ID (2)", true)}
           {text("purchaserPhysicalAddress", "Business or residence address")}
           {text("purchaserAptSteNo", "Apt. / Ste. No.")}
           {text("purchaserCity", "City")}

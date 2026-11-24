@@ -121,6 +121,12 @@ export interface ApiReg51Fields {
   countyOfResidence: string | null;
   buyerFullName: string | null;
   driverLicenseOrId: string | null;
+  coOwnerAndOr: string | null;
+  coOwnerLastName: string | null;
+  coOwnerFirstName: string | null;
+  coOwnerMiddleName: string | null;
+  coOwnerSuffix: string | null;
+  coOwnerDriverLicenseOrId: string | null;
   purchaserPhysicalAddress: string | null;
   purchaserAptSteNo: string | null;
   purchaserCity: string | null;

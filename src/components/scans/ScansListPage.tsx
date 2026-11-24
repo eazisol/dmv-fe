@@ -396,7 +396,7 @@ export function ScansListPage() {
             description: hasActiveFilters
               ? "No scans match your search or filters."
               : canModify
-                ? "Scan a multi-page DMV PDF (REG 397 / 51 / 227 / 262 / 156 / 343) to add entries."
+                ? "Upload a single form or a multi-page packet (REG 397 / 51 / 227 / 262 / 156 / 343). Type is detected automatically."
                 : "No scans match your filters.",
             action: hasActiveFilters ? (
               <Button variant="outline" size="sm" onClick={clearFilters}>

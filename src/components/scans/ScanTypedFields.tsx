@@ -8,6 +8,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { FormFieldHint } from "@/components/form/FormFieldLabel";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   resolveUploadUrl,
@@ -21,6 +22,16 @@ export function dash(value: string | boolean | null | undefined) {
   return trimmed ? trimmed : "—";
 }
 
+function coalesceText(
+  primary: string | boolean | null | undefined,
+  fallback: string | boolean | null | undefined,
+) {
+  if (typeof primary === "string" && primary.trim()) return primary;
+  if (typeof fallback === "string" && fallback.trim()) return fallback;
+  if (typeof primary === "boolean") return primary;
+  return (primary as string | null | undefined) ?? null;
+}
+
 function Field({
   label,
   value,
@@ -28,6 +39,7 @@ function Field({
   editing = false,
   kind = "text",
   info,
+  wide = false,
   className,
   onChange,
 }: {
@@ -37,36 +49,49 @@ function Field({
   editing?: boolean;
   kind?: "text" | "bool";
   info?: string;
+  wide?: boolean;
   className?: string;
   onChange?: (value: string | boolean | null) => void;
 }) {
+  if (kind === "bool") {
+    const checked = value === true;
+    return (
+      <label
+        className={cn(
+          "flex min-w-0 items-start gap-2.5 py-0.5",
+          wide && "col-span-full",
+          className,
+        )}
+      >
+        <Checkbox
+          checked={checked}
+          disabled={!editing}
+          className={cn("mt-0.5", !editing && "disabled:cursor-default disabled:opacity-100")}
+          onCheckedChange={(next) => {
+            if (!editing) return;
+            onChange?.(next === true);
+          }}
+        />
+        <span className="text-[13px] font-medium leading-snug text-foreground/90">
+          {label}
+          {info ? <FormFieldHint description={info} /> : null}
+        </span>
+      </label>
+    );
+  }
+
   return (
-    <div className={cn("min-w-0 space-y-1", className)}>
+    <div className={cn("min-w-0 space-y-1", wide && "col-span-full", className)}>
       <div className="flex items-center gap-1.5 text-[13px] font-bold tracking-[0.02em] text-foreground/90">
         <span>{label}</span>
         {info ? <FormFieldHint description={info} /> : null}
       </div>
       {editing ? (
-        kind === "bool" ? (
-          <select
-            className="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
-            value={value === true ? "yes" : value === false ? "no" : ""}
-            onChange={(e) => {
-              const v = e.target.value;
-              onChange?.(v === "yes" ? true : v === "no" ? false : null);
-            }}
-          >
-            <option value="">—</option>
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
-          </select>
-        ) : (
-          <Input
-            value={typeof value === "string" ? value : value == null ? "" : String(value)}
-            className={cn(mono && "font-mono text-xs")}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        )
+        <Input
+          value={typeof value === "string" ? value : value == null ? "" : String(value)}
+          className={cn(mono && "font-mono text-xs")}
+          onChange={(e) => onChange?.(e.target.value)}
+        />
       ) : (
         <div
           className={cn(
@@ -105,12 +130,15 @@ function DossierSection({
   );
 }
 
-function FieldGrid({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-      {children}
-    </div>
-  );
+function sectionGridClass(section: { layout?: "grid" | "checks"; checksColumns?: 1 | 2 | 4 }) {
+  if (section.layout !== "checks") {
+    return "grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5";
+  }
+  if (section.checksColumns === 1) return "grid grid-cols-1 gap-2.5";
+  if (section.checksColumns === 4) {
+    return "grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4";
+  }
+  return "grid grid-cols-1 gap-2.5 sm:grid-cols-2";
 }
 
 export type ScanFieldKind = "text" | "bool";
@@ -121,11 +149,16 @@ export type ScanFieldDef<K extends string> = {
   kind?: ScanFieldKind;
   mono?: boolean;
   info?: string;
+  wide?: boolean;
+  /** When primary key is empty, show this key's value (e.g. VIN / Hull ID). */
+  fallbackKey?: K;
 };
 
 export type ScanSectionDef<K extends string> = {
   title: string;
   icon: "car" | "user" | "file" | "calendar" | "gauge" | "pen";
+  layout?: "grid" | "checks";
+  checksColumns?: 1 | 2 | 4;
   fields: ScanFieldDef<K>[];
 };
 
@@ -157,7 +190,7 @@ export function TypedScanFieldsView<K extends string>({
     <div className="space-y-4">
       {sections.map((section) => (
         <DossierSection key={section.title} title={section.title} icon={ICONS[section.icon]}>
-          <FieldGrid>
+          <div className={sectionGridClass(section)}>
             {section.fields.map((field) =>
               field.kind === "bool" ? (
                 <Field
@@ -167,23 +200,25 @@ export function TypedScanFieldsView<K extends string>({
                   editing={editing}
                   kind="bool"
                   info={field.info}
+                  wide={field.wide}
                   onChange={(v) => onChange(field.key, v)}
                 />
               ) : (
                 <Field
                   key={field.key}
                   label={field.label}
-                  value={f[field.key] as string | null | undefined}
+                  value={coalesceText(f[field.key], field.fallbackKey ? f[field.fallbackKey] : null)}
                   mono={field.mono}
                   editing={editing}
                   info={field.info}
+                  wide={field.wide}
                   onChange={(v) =>
                     onChange(field.key, typeof v === "string" ? v : v == null ? null : String(v))
                   }
                 />
               ),
             )}
-          </FieldGrid>
+          </div>
         </DossierSection>
       ))}
 
@@ -202,7 +237,7 @@ function EvidenceSection({
 
   return (
     <DossierSection title="Signatures & evidence" icon={ICONS.pen}>
-      <FieldGrid>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {items.map((item) => {
           const url = resolveUploadUrl(item.imagePath);
           return (
@@ -224,7 +259,7 @@ function EvidenceSection({
             </div>
           );
         })}
-      </FieldGrid>
+      </div>
     </DossierSection>
   );
 }

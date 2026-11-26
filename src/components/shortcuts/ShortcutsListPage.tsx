@@ -1,8 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { MANAGE_FORM_TAB_ACTIONS_ID } from "@/components/manage-forms/ManageFormsPage";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AppTooltip } from "@/components/AppTooltip";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Can, RequirePermission, usePermission } from "@/components/Permission";
@@ -25,6 +28,13 @@ type ShortcutsListPageProps = {
   /** When true, omit PageHeader (parent supplies title, e.g. Manage Form tabs). */
   embedded?: boolean;
 };
+
+const LOOKUP_ROW_HOVER =
+  "hover:bg-white hover:text-neutral-950 [&_a]:hover:text-neutral-950";
+const LOOKUP_TOOLTIP =
+  "!bg-white !text-neutral-950 border border-border shadow-md";
+const LOOKUP_ACTION_HOVER =
+  "text-neutral-950 hover:bg-white hover:text-neutral-950";
 
 export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) {
   const navigate = useNavigate();
@@ -86,7 +96,7 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
           <Link
             to="/shortcuts/$id"
             params={{ id: row.id }}
-            className="font-mono text-xs font-medium text-foreground underline-offset-2 hover:underline"
+            className="font-mono text-xs font-medium text-neutral-950 underline-offset-2 hover:bg-white hover:text-neutral-950 hover:underline"
           >
             {row.code}
           </Link>
@@ -101,7 +111,7 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
           <div className="flex min-w-0 items-center gap-1.5">
             <button
               type="button"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-muted disabled:opacity-50"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-950 hover:bg-white hover:text-neutral-950 disabled:opacity-50"
               disabled={!canModify || favoriteMutation.isPending}
               aria-label={row.isFavorite ? "Unmark favorite" : "Mark favorite"}
               onClick={(event) => {
@@ -121,15 +131,23 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
                 )}
               />
             </button>
-            <span className="min-w-0 truncate" title={row.name || undefined}>
-              {row.name || "—"}
-            </span>
+            <AppTooltip
+              content={row.name || undefined}
+              asChild
+              align="start"
+              disabled={!row.name}
+              contentClassName={LOOKUP_TOOLTIP}
+            >
+              <span className="min-w-0 truncate text-neutral-950 hover:bg-white hover:text-neutral-950">
+                {row.name || "—"}
+              </span>
+            </AppTooltip>
           </div>
         ),
       },
       {
         id: "street",
-        header: "Street",
+        header: "Lienholder Address",
         truncate: true,
         width: "18%",
         cell: (row) => row.street || "—",
@@ -179,12 +197,14 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
         id: "view",
         label: "View",
         icon: <Eye className="h-4 w-4" />,
+        className: LOOKUP_ACTION_HOVER,
         onClick: (row) => navigate({ to: "/shortcuts/$id", params: { id: row.id } }),
       },
       {
         id: "edit",
         label: "Edit",
         icon: <Pencil className="h-4 w-4" />,
+        className: LOOKUP_ACTION_HOVER,
         hidden: () => !canModify,
         onClick: (row) =>
           navigate({
@@ -197,6 +217,7 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
         id: "delete",
         label: "Remove",
         icon: <Trash2 className="h-4 w-4" />,
+        className: LOOKUP_ACTION_HOVER,
         danger: true,
         hidden: () => !canDelete,
         onClick: (row) => setConfirmDel(row),
@@ -218,11 +239,22 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
     </Can>
   );
 
+  const [tabActionsHost, setTabActionsHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!embedded) {
+      setTabActionsHost(null);
+      return;
+    }
+    setTabActionsHost(document.getElementById(MANAGE_FORM_TAB_ACTIONS_ID));
+  }, [embedded]);
+
   const listBody = (
       <div>
-        {embedded ? (
-          <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{modifyActions}</div>
-        ) : (
+        {embedded
+          ? tabActionsHost
+            ? createPortal(modifyActions, tabActionsHost)
+            : null
+          : (
           <PageHeader title={cfg.labels.moduleTitle} actions={modifyActions} />
         )}
 
@@ -233,6 +265,8 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
           loading={isLoading}
           fetching={isFetching}
           loadingText={cfg.labels.loadingList}
+          rowClassName={LOOKUP_ROW_HOVER}
+          cellTooltipClassName={LOOKUP_TOOLTIP}
           error={
             isError
               ? {
@@ -298,18 +332,18 @@ export function ShortcutsListPage({ embedded = false }: ShortcutsListPageProps) 
             onClick={() => setConfirmDel(null)}
           >
             <div
-              className="w-full max-w-md rounded-lg border bg-card p-6"
+              className="w-full max-w-md min-w-0 overflow-hidden rounded-lg border bg-card p-6"
               onClick={(event) => event.stopPropagation()}
             >
               <h3 className="font-display text-lg font-semibold">Remove shortcut?</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 break-words text-sm text-muted-foreground">
                 Soft-delete{" "}
-                <span className="font-medium text-foreground">
+                <span className="font-medium text-foreground [overflow-wrap:anywhere]">
                   {confirmDel.code} — {confirmDel.name}
                 </span>
                 . {cfg.labels.deleteConfirm}
               </p>
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"

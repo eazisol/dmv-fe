@@ -2,6 +2,8 @@ import { TextField, SwitchField } from "@/components/form";
 import type { ShortcutFormValues } from "@/lib/shortcut-form";
 import { cn } from "@/lib/utils";
 
+const compactInputClassName = "h-8";
+
 function Section({
   title,
   embedded,
@@ -12,7 +14,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("space-y-3", !embedded && "rounded-lg border p-4")}>
+    <section className={cn("space-y-2", !embedded && "rounded-lg border p-3")}>
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       {children}
     </section>
@@ -29,7 +31,7 @@ export function ShortcutFormFields({
   autoFocusCode?: boolean;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <Section title="Shortcut" embedded={embedded}>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           <TextField<ShortcutFormValues>
@@ -39,6 +41,7 @@ export function ShortcutFormFields({
             autoFocus={autoFocusCode}
             maxLength={30}
             disabled={disabled}
+            inputClassName={compactInputClassName}
           />
           <TextField<ShortcutFormValues>
             name="name"
@@ -46,6 +49,7 @@ export function ShortcutFormFields({
             required
             maxLength={200}
             disabled={disabled}
+            inputClassName={compactInputClassName}
           />
         </div>
         <TextField<ShortcutFormValues>
@@ -54,8 +58,9 @@ export function ShortcutFormFields({
           placeholder="All / Registered Owner"
           maxLength={80}
           disabled={disabled}
+          inputClassName={compactInputClassName}
         />
-        <div className="flex flex-wrap gap-6 pt-1">
+        <div className="flex flex-wrap gap-4 pt-0.5">
           <SwitchField<ShortcutFormValues>
             name="isFavorite"
             label="Favorite"
@@ -70,6 +75,7 @@ export function ShortcutFormFields({
           label="Street"
           maxLength={200}
           disabled={disabled}
+          inputClassName={compactInputClassName}
         />
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           <TextField<ShortcutFormValues>
@@ -77,12 +83,14 @@ export function ShortcutFormFields({
             label="City"
             maxLength={100}
             disabled={disabled}
+            inputClassName={compactInputClassName}
           />
           <TextField<ShortcutFormValues>
             name="state"
             label="State"
             maxLength={50}
             disabled={disabled}
+            inputClassName={compactInputClassName}
           />
         </div>
         <TextField<ShortcutFormValues>
@@ -90,6 +98,7 @@ export function ShortcutFormFields({
           label="ZIP"
           maxLength={20}
           disabled={disabled}
+          inputClassName={compactInputClassName}
         />
       </Section>
     </div>

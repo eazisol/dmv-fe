@@ -26,6 +26,7 @@ import {
   shortcutsService,
   type ApiShortcutListItem,
 } from "@/lib/api/services/shortcuts";
+import { DROPDOWN_FETCH_SIZE } from "@/lib/dropdown-fetch";
 
 /** Equal-width cells — 5 fields per row from lg up. */
 const fieldGrid =
@@ -70,7 +71,7 @@ function codeNameLabel(code: string | null | undefined, name: string | null | un
 async function fetchShortcutOptions(search: string): Promise<SearchableSelectOption[]> {
   const res = await shortcutsService.list({
     page: 1,
-    pageSize: 25,
+    pageSize: DROPDOWN_FETCH_SIZE,
     search,
     isActive: true,
   });

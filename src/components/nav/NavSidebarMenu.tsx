@@ -21,6 +21,21 @@ import {
 const FLYOUT_OPEN_DELAY = 80;
 const FLYOUT_CLOSE_DELAY = 120;
 
+/** Sidebar label only — strip `#` from ELT menu names (e.g. "ELT #"). */
+function sidebarMenuLabel(menu: Pick<ApiMenu, "name" | "code" | "route">): string {
+  const name = menu.name?.trim() ?? "";
+  const code = menu.code?.trim().toLowerCase() ?? "";
+  const route = toAppPath(menu.route).toLowerCase();
+  const isEltMenu =
+    code === "elt" ||
+    code === "elts" ||
+    route === "/elts" ||
+    route.startsWith("/elts/") ||
+    /^elt(\s|#|$)/i.test(name);
+  if (!isEltMenu) return name;
+  return name.replace(/#/g, "").replace(/\s+/g, " ").trim();
+}
+
 export function NavSidebarMenu({
   menus,
   pathname,
@@ -69,6 +84,7 @@ function NavSidebarMenuNode({
   const children = menu.children ?? [];
   const hasChildren = isMenuContainer(menu);
   const to = toAppPath(menu.route);
+  const label = sidebarMenuLabel(menu);
   /** Top-level items keep icons; nested sub-menus stay text-only. */
   const Icon = depth === 0 ? resolveMenuIcon(menu.icon) : null;
   const active = !hasChildren && isPathActive(pathname, to);
@@ -90,18 +106,18 @@ function NavSidebarMenuNode({
                 type="button"
                 isActive={branchActive}
                 aria-haspopup="menu"
-                aria-label={menu.name}
+                aria-label={label}
                 className={cn(
                   "text-sidebar-foreground/75 hover:text-sidebar-foreground",
                   branchActive && "font-medium text-sidebar-foreground",
                 )}
               >
                 {Icon ? <Icon /> : null}
-                <span className="sr-only">{menu.name}</span>
+                <span className="sr-only">{label}</span>
               </SidebarMenuButton>
             </HoverCardTrigger>
             <NavFlyoutPanel
-              title={menu.name}
+              title={label}
               menus={children}
               pathname={pathname}
               onNavigate={onNavigate}
@@ -119,7 +135,7 @@ function NavSidebarMenuNode({
     const triggerContent = (
       <>
         {Icon ? <Icon /> : null}
-        <span className="min-w-0 flex-1 truncate whitespace-nowrap">{menu.name}</span>
+        <span className="min-w-0 flex-1 truncate whitespace-nowrap">{label}</span>
         <ChevronRight
           className={cn(
             "ml-auto h-4 w-4 shrink-0 transition-transform duration-200",
@@ -135,7 +151,7 @@ function NavSidebarMenuNode({
           {depth === 0 ? (
             <SidebarMenuButton
               isActive={false}
-              tooltip={menu.name}
+              tooltip={label}
               className={triggerClassName}
             >
               {triggerContent}
@@ -175,7 +191,7 @@ function NavSidebarMenuNode({
         <SidebarMenuButton
           asChild
           isActive={active}
-          tooltip={menu.name}
+          tooltip={label}
           className={cn(
             "text-sidebar-foreground/75 hover:text-sidebar-foreground",
             active && "font-medium",
@@ -183,7 +199,7 @@ function NavSidebarMenuNode({
         >
           <Link to={to} onClick={onNavigate}>
             {Icon ? <Icon /> : null}
-            <span className="min-w-0 flex-1 truncate whitespace-nowrap">{menu.name}</span>
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap">{label}</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -192,10 +208,17 @@ function NavSidebarMenuNode({
 
   return (
     <SidebarMenuSubItem>
-      <SidebarMenuSubButton asChild isActive={active}>
+      <SidebarMenuSubButton
+        asChild
+        isActive={active}
+        className={cn(
+          "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+          active && "font-medium",
+        )}
+      >
         <Link to={to} onClick={onNavigate}>
           {Icon ? <Icon /> : null}
-          <span className="min-w-0 flex-1 truncate whitespace-nowrap">{menu.name}</span>
+          <span className="min-w-0 flex-1 truncate whitespace-nowrap">{label}</span>
         </Link>
       </SidebarMenuSubButton>
     </SidebarMenuSubItem>
@@ -272,10 +295,11 @@ function NavFlyoutItem({
   const active = !hasChildren && isPathActive(pathname, to);
   const branchActive = isMenuTreeActive(pathname, menu);
 
+  const label = sidebarMenuLabel(menu);
   const itemClassName = cn(
     "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors",
-    "text-sidebar-foreground/80 hover:bg-[var(--sidebar-menu-hover)] hover:text-sidebar-accent-foreground",
-    "focus-visible:bg-[var(--sidebar-menu-hover)] focus-visible:text-sidebar-accent-foreground",
+    "text-sidebar-foreground/80 hover:bg-[var(--sidebar-menu-hover)] hover:text-sidebar-foreground",
+    "focus-visible:bg-[var(--sidebar-menu-hover)] focus-visible:text-sidebar-foreground",
     (active || branchActive) &&
       "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
   );
@@ -289,7 +313,7 @@ function NavFlyoutItem({
             branchActive && "text-sidebar-foreground/80",
           )}
         >
-          <span className="min-w-0 flex-1 truncate">{menu.name}</span>
+          <span className="min-w-0 flex-1 truncate">{label}</span>
         </div>
         <div className="ml-2 border-l border-sidebar-border pl-1">
           <NavFlyoutList menus={children} pathname={pathname} onNavigate={onNavigate} />
@@ -300,7 +324,7 @@ function NavFlyoutItem({
 
   return (
     <Link to={to} role="menuitem" onClick={onNavigate} className={itemClassName}>
-      <span className="min-w-0 flex-1 truncate">{menu.name}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
     </Link>
   );
 }

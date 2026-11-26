@@ -1,5 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MANAGE_FORM_TAB_ACTIONS_ID } from "@/components/manage-forms/ManageFormsPage";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
@@ -11,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AppTooltip } from "@/components/AppTooltip";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Can, RequirePermission, usePermission } from "@/components/Permission";
@@ -31,6 +34,13 @@ type EltsListPageProps = {
   embedded?: boolean;
 };
 
+const LOOKUP_ROW_HOVER =
+  "hover:bg-white hover:text-neutral-950 [&_a]:hover:text-neutral-950";
+const LOOKUP_TOOLTIP =
+  "!bg-white !text-neutral-950 border border-border shadow-md";
+const LOOKUP_ACTION_HOVER =
+  "text-neutral-950 hover:bg-white hover:text-neutral-950";
+
 export function EltsListPage({ embedded = false }: EltsListPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -50,7 +60,10 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
     placeholderData: keepPreviousData,
   });
 
-  const rows = data?.items ?? [];
+  const rows = useMemo(() => {
+    const items = data?.items ?? [];
+    return [...items].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite));
+  }, [data?.items]);
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? Math.max(1, Math.ceil(totalCount / pageSize) || 1);
 
@@ -108,7 +121,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
           <div className="flex min-w-0 items-center gap-1.5">
             <button
               type="button"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-muted disabled:opacity-50"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-950 hover:bg-white hover:text-neutral-950 disabled:opacity-50"
               disabled={!canModify || favoriteMutation.isPending}
               aria-label={row.isFavorite ? "Unmark favorite" : "Mark favorite"}
               onClick={(event) => {
@@ -128,14 +141,21 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
                 )}
               />
             </button>
-            <Link
-              to="/elts/$id"
-              params={{ id: row.id }}
-              className="min-w-0 truncate font-medium text-foreground underline-offset-2 hover:underline"
-              title={row.name || undefined}
+            <AppTooltip
+              content={row.name || undefined}
+              asChild
+              align="start"
+              disabled={!row.name}
+              contentClassName={LOOKUP_TOOLTIP}
             >
-              {row.name || "—"}
-            </Link>
+              <Link
+                to="/elts/$id"
+                params={{ id: row.id }}
+                className="min-w-0 truncate font-medium text-neutral-950 underline-offset-2 hover:bg-white hover:text-neutral-950 hover:underline"
+              >
+                {row.name || "—"}
+              </Link>
+            </AppTooltip>
           </div>
         ),
       },
@@ -144,9 +164,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
         header: "Lienholder Address",
         truncate: true,
         width: "22%",
-        cell: (row) => (
-          <span title={row.street || undefined}>{row.street || "—"}</span>
-        ),
+        cell: (row) => row.street || "—",
       },
       {
         id: "city",
@@ -195,12 +213,14 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
         id: "view",
         label: "View",
         icon: <Eye className="h-4 w-4" />,
+        className: LOOKUP_ACTION_HOVER,
         onClick: (row) => navigate({ to: "/elts/$id", params: { id: row.id } }),
       },
       {
         id: "edit",
         label: "Edit",
         icon: <Pencil className="h-4 w-4" />,
+        className: LOOKUP_ACTION_HOVER,
         hidden: () => !canModify,
         onClick: (row) =>
           navigate({
@@ -213,6 +233,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
         id: "delete",
         label: "Remove",
         icon: <Trash2 className="h-4 w-4" />,
+        className: LOOKUP_ACTION_HOVER,
         danger: true,
         hidden: () => !canDelete,
         onClick: (row) => setConfirmDel(row),
@@ -268,11 +289,22 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
     </Can>
   );
 
+  const [tabActionsHost, setTabActionsHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!embedded) {
+      setTabActionsHost(null);
+      return;
+    }
+    setTabActionsHost(document.getElementById(MANAGE_FORM_TAB_ACTIONS_ID));
+  }, [embedded]);
+
   const listBody = (
       <div>
-        {embedded ? (
-          <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{modifyActions}</div>
-        ) : (
+        {embedded
+          ? tabActionsHost
+            ? createPortal(modifyActions, tabActionsHost)
+            : null
+          : (
           <PageHeader title={cfg.labels.moduleTitle} actions={modifyActions} />
         )}
 
@@ -283,6 +315,8 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
           loading={isLoading}
           fetching={isFetching}
           loadingText={cfg.labels.loadingList}
+          rowClassName={LOOKUP_ROW_HOVER}
+          cellTooltipClassName={LOOKUP_TOOLTIP}
           error={
             isError
               ? {
@@ -359,18 +393,18 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
             onClick={() => setConfirmDel(null)}
           >
             <div
-              className="w-full max-w-md rounded-lg border bg-card p-6"
+              className="w-full max-w-md min-w-0 overflow-hidden rounded-lg border bg-card p-6"
               onClick={(event) => event.stopPropagation()}
             >
               <h3 className="font-display text-lg font-semibold">Remove ELT?</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 break-words text-sm text-muted-foreground">
                 Soft-delete{" "}
-                <span className="font-medium text-foreground">
+                <span className="font-medium text-foreground [overflow-wrap:anywhere]">
                   {confirmDel.code} — {confirmDel.name}
                 </span>
                 . {cfg.labels.deleteConfirm}
               </p>
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"

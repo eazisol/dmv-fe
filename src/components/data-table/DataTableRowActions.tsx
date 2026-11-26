@@ -88,6 +88,7 @@ export function DataTableRowActions<T>({
             key={action.id}
             label={action.label}
             danger={action.danger}
+            className={action.className}
             onClick={() => action.onClick(row)}
           >
             {action.icon}
@@ -103,11 +104,13 @@ function ActionIconButton({
   onClick,
   label,
   danger,
+  className,
 }: {
   children: ReactNode;
   onClick: () => void;
   label: string;
   danger?: boolean;
+  className?: string;
 }) {
   return (
     <AppTooltip content={label} asChild>
@@ -118,6 +121,7 @@ function ActionIconButton({
         className={cn(
           "inline-grid h-7 w-7 place-items-center rounded-md cursor-pointer hover:bg-accent/40",
           danger && "text-destructive hover:bg-destructive/10",
+          className,
         )}
       >
         {children}

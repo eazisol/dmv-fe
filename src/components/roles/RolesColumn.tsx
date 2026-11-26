@@ -225,6 +225,14 @@ function RoleFormPanel({
     },
     onSuccess: (res) => {
       toast.success(res.message || (mode.kind === "edit" ? "Role updated" : "Role created"));
+      if (mode.kind === "create") {
+        form.reset({
+          name: "",
+          code: "",
+          description: "",
+          isActive: true,
+        });
+      }
       onSaved();
     },
     onError: (err) => notifyApiError(err, "Failed to save role"),

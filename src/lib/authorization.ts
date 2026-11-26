@@ -99,7 +99,39 @@ function normalizeCode(code: string | null | undefined): string {
 
 /** Whether a menu should appear in the main sidebar. */
 export function isSidebarMenu(menu: ApiMenu): boolean {
-  return Boolean(menu.read);
+  // return Boolean(menu.read);
+  if (!menu.read) return false;
+
+  // Temporarily hide Shortcuts and ELT from the sidebar (restore by uncommenting above and removing this block).
+  const route = toAppPath(menu.route).toLowerCase();
+  const code = normalizeCode(menu.code);
+  const name = (menu.name ?? "").trim().toLowerCase();
+  // Shortcuts
+  if (
+    code === "SHORTCUT" ||
+    code === "SHORTCUTS" ||
+    route === "/shortcuts" ||
+    route.startsWith("/shortcuts/") ||
+    name === "shortcut" ||
+    name === "shortcuts"
+  ) {
+    return false;
+  }
+  // ELT
+  if (
+    code === "ELT" ||
+    code === "ELTS" ||
+    route === "/elts" ||
+    route.startsWith("/elts/") ||
+    name === "elt" ||
+    name.startsWith("elt ") ||
+    name.startsWith("elt#") ||
+    name.startsWith("elt #")
+  ) {
+    return false;
+  }
+
+  return true;
 }
 
 /** Depth-first flatten of a menu tree. */

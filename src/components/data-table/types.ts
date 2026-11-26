@@ -102,6 +102,10 @@ export interface DataTableProps<T> {
    * When true, skips the elevated card chrome so the table can sit inside a parent card.
    */
   embedded?: boolean;
+  /** Optional class for each body row (overrides default muted hover when provided). */
+  rowClassName?: string;
+  /** Optional classes for truncated-cell AppTooltip content. */
+  cellTooltipClassName?: string;
 }
 
 /** Sensible defaults so common CRUD columns stay stable without per-page width hacks. */

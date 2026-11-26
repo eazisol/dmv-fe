@@ -168,7 +168,10 @@ export function SearchableSelect({
   const rawValue = value ?? "";
 
   const options = useMemo(() => {
-    const loaded = optionsQuery.data ?? initialQuery.data ?? [];
+    // Never fall back to empty-search cache while a non-empty search is in flight —
+    // that hides matches (e.g. "MJ") that are not in the first unloaded page.
+    const loaded =
+      optionsQuery.data ?? (search ? [] : (initialQuery.data ?? []));
     let list = loaded;
 
     if (emptyOption) {
@@ -183,6 +186,7 @@ export function SearchableSelect({
   }, [
     optionsQuery.data,
     initialQuery.data,
+    search,
     emptyOption,
     clearable,
     rawValue,

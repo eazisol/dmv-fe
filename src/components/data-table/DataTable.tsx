@@ -78,6 +78,8 @@ export function DataTable<T>({
   actionsPosition = "right",
   actionsHeaderHidden = false,
   embedded = false,
+  rowClassName,
+  cellTooltipClassName,
 }: DataTableProps<T>) {
   const cellPadding = density === "compact" ? "py-1.5" : "py-3";
   const headerPadding = density === "compact" ? "py-2" : "py-2.5";
@@ -263,7 +265,10 @@ export function DataTable<T>({
               {rows.map((row) => {
                 const rowActionsForRow = actions?.(row) ?? [];
                 return (
-                  <tr key={getRowId(row)} className="group hover:bg-muted/30">
+                  <tr
+                    key={getRowId(row)}
+                    className={cn("group", rowClassName ?? "hover:bg-muted/30")}
+                  >
                     {actionsOnLeft ? renderActionsCell(row, rowActionsForRow) : null}
                     {columns.map((column) => {
                       const align = column.align ?? "left";
@@ -295,8 +300,9 @@ export function DataTable<T>({
                               asChild
                               align="start"
                               disabled={!tooltipText}
+                              contentClassName={cellTooltipClassName}
                             >
-                              <div className="block max-w-full truncate whitespace-nowrap">
+                              <div className="block max-w-full truncate whitespace-nowrap text-foreground">
                                 {content}
                               </div>
                             </AppTooltip>

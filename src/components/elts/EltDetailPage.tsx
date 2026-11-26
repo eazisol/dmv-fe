@@ -268,18 +268,18 @@ export function EltDetailPage() {
             onClick={() => setConfirmDel(false)}
           >
             <div
-              className="w-full max-w-md rounded-lg border bg-card p-6"
+              className="w-full max-w-md min-w-0 overflow-hidden rounded-lg border bg-card p-6"
               onClick={(event) => event.stopPropagation()}
             >
               <h3 className="font-display text-lg font-semibold">Delete ELT?</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 break-words text-sm text-muted-foreground">
                 Soft-delete{" "}
-                <span className="font-medium text-foreground">
+                <span className="font-medium text-foreground [overflow-wrap:anywhere]">
                   {eltDisplayName(item)}
                 </span>
                 . {cfg.labels.deleteConfirm}
               </p>
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"

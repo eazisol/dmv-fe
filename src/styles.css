@@ -83,10 +83,12 @@
 
 
 @layer components {
-  /* Sidebar menu: softer hover vs stronger selected (both use branding primary when set) */
+  /* Sidebar menu: softer hover vs stronger selected (both use branding primary when set).
+     Keep hover text as sidebar-foreground so light hover washes never yield white-on-white. */
   [data-sidebar="menu-button"]:hover:not([data-active="true"]),
   [data-sidebar="menu-sub-button"]:hover:not([data-active="true"]) {
     background-color: var(--sidebar-menu-hover);
+    color: var(--sidebar-foreground);
   }
 }
 

@@ -1,4 +1,4 @@
-/** ELT # module paths, permissions, and copy. */
+/** ELT module paths, permissions, and copy. */
 export const eltModuleConfig = {
   permissionRoute: "/elts",
   listPath: "/elts",
@@ -6,17 +6,17 @@ export const eltModuleConfig = {
   detailPath: "/elts/$id",
   queryKey: ["elts"] as const,
   labels: {
-    moduleTitle: "ELT #",
+    moduleTitle: "ELT",
     entity: "ELT number",
-    entityTitle: "ELT #",
-    addTitle: "Add ELT #",
-    editTitle: "Edit ELT #",
-    viewTitle: "ELT #",
-    createButton: "Create ELT #",
-    editButton: "Edit ELT #",
-    addButton: "Add ELT #",
+    entityTitle: "ELT",
+    addTitle: "Add ELT",
+    editTitle: "Edit ELT",
+    viewTitle: "ELT",
+    createButton: "Create ELT",
+    editButton: "Edit ELT",
+    addButton: "Add ELT",
     importButton: "Import PDF",
-    backLabel: "Back to ELT #",
+    backLabel: "Back to ELT",
     emptyTitle: "No ELT numbers yet",
     itemLabel: "ELT numbers",
     searchPlaceholder: "Look for code, name, city, zip…",

@@ -475,7 +475,7 @@ export function DealDetailPage() {
                     <Field label="Salesperson #" value={dash(deal.salespersonNumber)} mono />
                     <Field label="Customer #" value={dash(deal.customerNumber)} mono />
                     <Field
-                      label="ELT #"
+                      label="ELT"
                       value={
                         deal.eltNumber && deal.eltNumberName
                           ? `${deal.eltNumber} — ${deal.eltNumberName}`

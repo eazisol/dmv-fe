@@ -32,7 +32,7 @@ export function ManageFormsPage() {
         >
           <TabsList className={cn(underlineTabListClass, "mb-4 w-full border-b border-border")}>
             <TabsTrigger value="elt" className={underlineTabTriggerClass}>
-              ELT #
+              ELT
             </TabsTrigger>
             <TabsTrigger value="shortcut" className={underlineTabTriggerClass}>
               Shortcut

@@ -8,7 +8,7 @@ const detailSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/elts/$id")({
-  head: () => ({ meta: [{ title: pageTitle("ELT #") }] }),
+  head: () => ({ meta: [{ title: pageTitle("ELT") }] }),
   validateSearch: detailSearchSchema,
   component: EltDetailPage,
 });

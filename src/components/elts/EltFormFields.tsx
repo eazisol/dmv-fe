@@ -30,20 +30,20 @@ export function EltFormFields({
 }) {
   return (
     <div className="space-y-4">
-      <Section title="ELT #" embedded={embedded}>
+      <Section title="ELT" embedded={embedded}>
         <TextField<EltFormValues>
-          name="code"
-          label="Code"
+          name="name"
+          label="Lienholder Name"
           required
-          autoFocus={autoFocusCode}
-          maxLength={30}
+          maxLength={200}
           disabled={disabled}
         />
         <TextField<EltFormValues>
-          name="name"
-          label="Lienholder name"
+          name="code"
+          label="ELT ID"
           required
-          maxLength={200}
+          autoFocus={autoFocusCode}
+          maxLength={30}
           disabled={disabled}
         />
         <div className="flex flex-wrap gap-6 pt-1">
@@ -58,7 +58,7 @@ export function EltFormFields({
       <Section title="Address" embedded={embedded}>
         <TextField<EltFormValues>
           name="street"
-          label="Street"
+          label="Lienholder Address"
           maxLength={200}
           disabled={disabled}
         />
@@ -78,7 +78,7 @@ export function EltFormFields({
         </div>
         <TextField<EltFormValues>
           name="zip"
-          label="ZIP"
+          label="Zip"
           maxLength={20}
           disabled={disabled}
         />

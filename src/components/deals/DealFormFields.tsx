@@ -513,8 +513,8 @@ export function DealFormFields({
             <div className="grid grid-cols-1 gap-x-2.5 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.35fr_1.35fr] [&>*]:min-w-0">
               <SearchableSelectField<DealFormValues>
                 name="eltNumberId"
-                label="ELT #"
-                placeholder="Search ELT #…"
+                label="ELT"
+                placeholder="Search ELT…"
                 searchPlaceholder="Search code or lienholder…"
                 disabled={disabled}
                 clearable
@@ -572,8 +572,8 @@ export function DealFormFields({
           <div className={fieldGrid}>
             <SearchableSelectField<DealFormValues>
               name="eltNumberId"
-              label="ELT #"
-              placeholder="Search ELT #…"
+              label="ELT"
+              placeholder="Search ELT…"
               searchPlaceholder="Search code or lienholder…"
               disabled={disabled}
               clearable

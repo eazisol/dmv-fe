@@ -100,23 +100,8 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
   const columns = useMemo<DataTableColumn<ApiEltListItem>[]>(
     () => [
       {
-        id: "code",
-        header: "Code",
-        truncate: true,
-        width: "7rem",
-        cell: (row) => (
-          <Link
-            to="/elts/$id"
-            params={{ id: row.id }}
-            className="font-mono text-xs font-medium text-foreground underline-offset-2 hover:underline"
-          >
-            {row.code}
-          </Link>
-        ),
-      },
-      {
         id: "name",
-        header: "Lienholder",
+        header: "Lienholder Name",
         truncate: false,
         width: "22%",
         cell: (row) => (
@@ -143,18 +128,25 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
                 )}
               />
             </button>
-            <span className="min-w-0 truncate" title={row.name || undefined}>
+            <Link
+              to="/elts/$id"
+              params={{ id: row.id }}
+              className="min-w-0 truncate font-medium text-foreground underline-offset-2 hover:underline"
+              title={row.name || undefined}
+            >
               {row.name || "—"}
-            </span>
+            </Link>
           </div>
         ),
       },
       {
         id: "street",
-        header: "Street",
+        header: "Lienholder Address",
         truncate: true,
-        width: "18%",
-        cell: (row) => row.street || "—",
+        width: "22%",
+        cell: (row) => (
+          <span title={row.street || undefined}>{row.street || "—"}</span>
+        ),
       },
       {
         id: "city",
@@ -172,11 +164,20 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
       },
       {
         id: "zip",
-        header: "ZIP",
+        header: "Zip",
         truncate: true,
         width: "6rem",
         cell: (row) =>
           row.zip ? <span className="font-mono text-xs">{row.zip}</span> : "—",
+      },
+      {
+        id: "code",
+        header: "ELT ID",
+        truncate: true,
+        width: "7rem",
+        cell: (row) => (
+          <span className="font-mono text-xs font-medium">{row.code || "—"}</span>
+        ),
       },
       {
         id: "status",
@@ -302,7 +303,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
           emptyState={{
             title: cfg.labels.emptyTitle,
             description: canModify
-              ? "Add an ELT # you use, or import the DMV ELT PDF list."
+              ? "Add an ELT number you use, or import the DMV ELT PDF list."
               : "No ELT numbers match your filters.",
             action: hasActiveFilters ? (
               <Button
@@ -361,7 +362,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
               className="w-full max-w-md rounded-lg border bg-card p-6"
               onClick={(event) => event.stopPropagation()}
             >
-              <h3 className="font-display text-lg font-semibold">Remove ELT #?</h3>
+              <h3 className="font-display text-lg font-semibold">Remove ELT?</h3>
               <p className="mt-2 text-sm text-muted-foreground">
                 Soft-delete{" "}
                 <span className="font-medium text-foreground">

@@ -132,7 +132,7 @@ export function EltDetailPage() {
 
   if (itemQuery.isError || !item) {
     return (
-      <FormPageCard title="Unable to load ELT #">
+      <FormPageCard title="Unable to load ELT">
         <div className="flex items-start gap-2 text-sm text-muted-foreground">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
           <span>
@@ -153,7 +153,7 @@ export function EltDetailPage() {
         <Form form={form} onSubmit={submit} className="w-full max-w-3xl">
           <FormPageCard
             title={cfg.labels.editTitle}
-            back={{ to: "/elts/$id", params: { id }, label: "Back to ELT #" }}
+            back={{ to: "/elts/$id", params: { id }, label: "Back to ELT" }}
             headerActions={<SwitchField<EltFormValues> name="isActive" label="Active" />}
             maxWidth="w-full max-w-3xl"
             footer={
@@ -239,8 +239,8 @@ export function EltDetailPage() {
             <section className="space-y-3">
               <div className="text-sm font-semibold">Details</div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Code" value={item.code} mono />
-                <Field label="Lienholder" value={dash(item.name)} />
+                <Field label="Lienholder Name" value={dash(item.name)} />
+                <Field label="ELT ID" value={item.code} mono />
               </div>
             </section>
             <section className="space-y-3">
@@ -249,10 +249,10 @@ export function EltDetailPage() {
                 Address
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Street" value={dash(item.street)} />
+                <Field label="Lienholder Address" value={dash(item.street)} />
                 <Field label="City" value={dash(item.city)} />
                 <Field label="State" value={dash(item.state)} />
-                <Field label="ZIP" value={dash(item.zip)} mono />
+                <Field label="Zip" value={dash(item.zip)} mono />
               </div>
             </section>
           </div>
@@ -271,7 +271,7 @@ export function EltDetailPage() {
               className="w-full max-w-md rounded-lg border bg-card p-6"
               onClick={(event) => event.stopPropagation()}
             >
-              <h3 className="font-display text-lg font-semibold">Delete ELT #?</h3>
+              <h3 className="font-display text-lg font-semibold">Delete ELT?</h3>
               <p className="mt-2 text-sm text-muted-foreground">
                 Soft-delete{" "}
                 <span className="font-medium text-foreground">

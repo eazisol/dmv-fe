@@ -33,7 +33,7 @@ export function ShortcutFormFields({
   return (
     <div className="space-y-2.5">
       <Section title="Shortcut" embedded={embedded}>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <TextField<ShortcutFormValues>
             name="code"
             label="Code"
@@ -51,15 +51,15 @@ export function ShortcutFormFields({
             disabled={disabled}
             inputClassName={compactInputClassName}
           />
+          <TextField<ShortcutFormValues>
+            name="type"
+            label="Type"
+            placeholder="All / Registered Owner"
+            maxLength={80}
+            disabled={disabled}
+            inputClassName={compactInputClassName}
+          />
         </div>
-        <TextField<ShortcutFormValues>
-          name="type"
-          label="Type"
-          placeholder="All / Registered Owner"
-          maxLength={80}
-          disabled={disabled}
-          inputClassName={compactInputClassName}
-        />
         <div className="flex flex-wrap gap-4 pt-0.5">
           <SwitchField<ShortcutFormValues>
             name="isFavorite"
@@ -77,7 +77,7 @@ export function ShortcutFormFields({
           disabled={disabled}
           inputClassName={compactInputClassName}
         />
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <TextField<ShortcutFormValues>
             name="city"
             label="City"
@@ -92,14 +92,14 @@ export function ShortcutFormFields({
             disabled={disabled}
             inputClassName={compactInputClassName}
           />
+          <TextField<ShortcutFormValues>
+            name="zip"
+            label="ZIP"
+            maxLength={20}
+            disabled={disabled}
+            inputClassName={compactInputClassName}
+          />
         </div>
-        <TextField<ShortcutFormValues>
-          name="zip"
-          label="ZIP"
-          maxLength={20}
-          disabled={disabled}
-          inputClassName={compactInputClassName}
-        />
       </Section>
     </div>
   );

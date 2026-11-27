@@ -366,7 +366,7 @@ export function DealDetailPage() {
                   <span className="mx-3 hidden h-4 w-px bg-white/25 sm:inline-block" aria-hidden />
                   <HeroMeta label="VIN" value={deal.vin} mono />
                   <span className="mx-3 hidden h-4 w-px bg-white/25 sm:inline-block" aria-hidden />
-                  <HeroMeta label="Stock #" value={dash(deal.stockNumber)} mono />
+                  <HeroMeta label="Stock" value={dash(deal.stockNumber)} mono />
                 </div>
               </div>
             </section>
@@ -414,7 +414,7 @@ export function DealDetailPage() {
                 <DossierSection title="Vehicle" icon={<Car className="h-3.5 w-3.5" />}>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Field label="VIN" value={deal.vin} mono />
-                    <Field label="Stock #" value={dash(deal.stockNumber)} mono />
+                    <Field label="Stock" value={dash(deal.stockNumber)} mono />
                     <Field label="Make" value={dash(deal.make)} />
                     <Field label="Model year" value={dash(deal.modelYear)} />
                     <Field label="Vehicle type" value={dash(deal.vehicleTypeName)} />
@@ -427,8 +427,8 @@ export function DealDetailPage() {
                           .join(" · ") || "—"
                       }
                     />
-                    <Field label="Equip #" value={dash(deal.equipNumber)} mono />
-                    <Field label="Engine #" value={dash(deal.engineNumber)} mono />
+                    <Field label="Equip" value={dash(deal.equipNumber)} mono />
+                    <Field label="Engine" value={dash(deal.engineNumber)} mono />
                   </div>
                 </DossierSection>
 
@@ -472,8 +472,8 @@ export function DealDetailPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Deal type" value={dash(deal.dealTypeName)} />
                     <Field label="RS number" value={dash(deal.rsNumber)} mono />
-                    <Field label="Salesperson #" value={dash(deal.salespersonNumber)} mono />
-                    <Field label="Customer #" value={dash(deal.customerNumber)} mono />
+                    <Field label="Salesperson" value={dash(deal.salespersonNumber)} mono />
+                    <Field label="Customer" value={dash(deal.customerNumber)} mono />
                     <Field
                       label="ELT"
                       value={

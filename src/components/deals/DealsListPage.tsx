@@ -84,7 +84,7 @@ export function DealsListPage() {
       },
       {
         id: "stock",
-        header: "Stock #",
+        header: "Stock",
         truncate: true,
         width: "7%",
         cell: (row) => row.stockNumber || "—",

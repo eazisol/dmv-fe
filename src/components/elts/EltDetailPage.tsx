@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
   Loader2,
-  MapPin,
   Pencil,
   Star,
   Trash2,
@@ -46,7 +45,7 @@ function Field({
   mono?: boolean;
 }) {
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0 space-y-1 border-b border-border pb-2.5">
       <div className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">
         {label}
       </div>
@@ -109,7 +108,7 @@ export function EltDetailPage() {
     onSuccess: (res) => {
       toast.success(res.message || `${cfg.labels.entityTitle} deleted`);
       queryClient.invalidateQueries({ queryKey: cfg.queryKey });
-      navigate({ to: "/elts" });
+      navigate({ to: cfg.listPath, search: cfg.listSearch });
     },
   });
 
@@ -141,7 +140,9 @@ export function EltDetailPage() {
           </span>
         </div>
         <Button asChild variant="outline" size="sm" className="mt-4">
-          <Link to="/elts">{cfg.labels.backLabel}</Link>
+          <Link to={cfg.listPath} search={cfg.listSearch}>
+            {cfg.labels.backLabel}
+          </Link>
         </Button>
       </FormPageCard>
     );
@@ -195,7 +196,11 @@ export function EltDetailPage() {
       <div className="space-y-6">
         <FormPageCard
           title={eltDisplayName(item)}
-          back={{ to: cfg.listPath, label: cfg.labels.backLabel }}
+          back={{
+            to: cfg.listPath,
+            search: { ...cfg.listSearch },
+            label: cfg.labels.backLabel,
+          }}
           headerActions={
             <div className="flex flex-wrap items-center gap-2">
               {item.isFavorite ? (
@@ -244,10 +249,7 @@ export function EltDetailPage() {
               </div>
             </section>
             <section className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <MapPin className="h-4 w-4" />
-                Address
-              </div>
+              <div className="text-sm font-semibold">Address</div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Lienholder Address" value={dash(item.street)} />
                 <Field label="City" value={dash(item.city)} />

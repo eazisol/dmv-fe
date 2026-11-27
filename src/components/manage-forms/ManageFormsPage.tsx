@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { PageHeader } from "@/components/AppShell";
 import { RequirePermission } from "@/components/Permission";
 import { EltsListPage } from "@/components/elts/EltsListPage";
@@ -21,7 +21,9 @@ export const MANAGE_FORM_TAB_ACTIONS_ID = "manage-form-tab-actions";
 type ManageFormTab = "elt" | "shortcut";
 
 export function ManageFormsPage() {
-  const [tab, setTab] = useState<ManageFormTab>("elt");
+  const navigate = useNavigate({ from: "/manage-forms" });
+  const { tab: tabFromSearch } = useSearch({ from: "/manage-forms" });
+  const tab: ManageFormTab = tabFromSearch === "shortcut" ? "shortcut" : "elt";
 
   return (
     <RequirePermission route={MANAGE_FORMS_ROUTE} action="read">
@@ -30,7 +32,13 @@ export function ManageFormsPage() {
 
         <Tabs
           value={tab}
-          onValueChange={(value) => setTab(value as ManageFormTab)}
+          onValueChange={(value) => {
+            const next = value as ManageFormTab;
+            void navigate({
+              search: { tab: next },
+              replace: true,
+            });
+          }}
           className="mt-1"
         >
           <div className="mb-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-b border-border">

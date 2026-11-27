@@ -33,23 +33,25 @@ export function EltFormFields({
   return (
     <div className="space-y-2.5">
       <Section title="ELT" embedded={embedded}>
-        <TextField<EltFormValues>
-          name="name"
-          label="Lienholder Name"
-          required
-          maxLength={200}
-          disabled={disabled}
-          inputClassName={compactInputClassName}
-        />
-        <TextField<EltFormValues>
-          name="code"
-          label="ELT ID"
-          required
-          autoFocus={autoFocusCode}
-          maxLength={30}
-          disabled={disabled}
-          inputClassName={compactInputClassName}
-        />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <TextField<EltFormValues>
+            name="name"
+            label="Lienholder Name"
+            required
+            maxLength={200}
+            disabled={disabled}
+            inputClassName={compactInputClassName}
+          />
+          <TextField<EltFormValues>
+            name="code"
+            label="ELT ID"
+            required
+            autoFocus={autoFocusCode}
+            maxLength={30}
+            disabled={disabled}
+            inputClassName={compactInputClassName}
+          />
+        </div>
         <div className="flex flex-wrap gap-4 pt-0.5">
           <SwitchField<EltFormValues>
             name="isFavorite"
@@ -67,7 +69,7 @@ export function EltFormFields({
           disabled={disabled}
           inputClassName={compactInputClassName}
         />
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <TextField<EltFormValues>
             name="city"
             label="City"
@@ -82,14 +84,14 @@ export function EltFormFields({
             disabled={disabled}
             inputClassName={compactInputClassName}
           />
+          <TextField<EltFormValues>
+            name="zip"
+            label="Zip"
+            maxLength={20}
+            disabled={disabled}
+            inputClassName={compactInputClassName}
+          />
         </div>
-        <TextField<EltFormValues>
-          name="zip"
-          label="Zip"
-          maxLength={20}
-          disabled={disabled}
-          inputClassName={compactInputClassName}
-        />
       </Section>
     </div>
   );

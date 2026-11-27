@@ -49,7 +49,7 @@ function Field({
   mono?: boolean;
 }) {
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0 space-y-1 border-b border-border pb-2.5">
       <div className="text-[13px] font-bold tracking-[0.02em] text-foreground/90">
         {label}
       </div>
@@ -112,7 +112,7 @@ export function ShortcutDetailPage() {
     onSuccess: (res) => {
       toast.success(res.message || `${cfg.labels.entityTitle} deleted`);
       queryClient.invalidateQueries({ queryKey: cfg.queryKey });
-      navigate({ to: "/shortcuts" });
+      navigate({ to: cfg.listPath, search: cfg.listSearch });
     },
   });
 
@@ -144,7 +144,9 @@ export function ShortcutDetailPage() {
           </span>
         </div>
         <Button asChild variant="outline" size="sm" className="mt-4">
-          <Link to="/shortcuts">{cfg.labels.backLabel}</Link>
+          <Link to={cfg.listPath} search={cfg.listSearch}>
+            {cfg.labels.backLabel}
+          </Link>
         </Button>
       </FormPageCard>
     );
@@ -201,7 +203,11 @@ export function ShortcutDetailPage() {
         <FormPageCard
           title={shortcutDisplayName(shortcut)}
           subtitle={shortcut.type || undefined}
-          back={{ to: cfg.listPath, label: cfg.labels.backLabel }}
+          back={{
+            to: cfg.listPath,
+            search: { ...cfg.listSearch },
+            label: cfg.labels.backLabel,
+          }}
           headerActions={
             <div className="flex flex-wrap items-center gap-2">
               {shortcut.isFavorite ? (

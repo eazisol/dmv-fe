@@ -38,7 +38,7 @@ export function ShortcutCreatePage() {
       if (id) {
         navigate({ to: "/shortcuts/$id", params: { id } });
       } else {
-        navigate({ to: "/shortcuts" });
+        navigate({ to: cfg.listPath, search: cfg.listSearch });
       }
     },
   });
@@ -53,19 +53,19 @@ export function ShortcutCreatePage() {
 
   return (
     <RequirePermission route={cfg.permissionRoute} action="modify">
-      <Form form={form} onSubmit={submit} className="w-full max-w-3xl">
+      <Form form={form} onSubmit={submit} className="w-full max-w-2xl">
         <FormPageCard
           title={cfg.labels.addTitle}
-          back={{ to: cfg.listPath, label: cfg.labels.backLabel }}
+          back={{ to: cfg.listPath, search: { ...cfg.listSearch }, label: cfg.labels.backLabel }}
           headerActions={<SwitchField<ShortcutFormValues> name="isActive" label="Active" />}
-          maxWidth="w-full max-w-3xl"
+          maxWidth="w-full max-w-2xl"
           footer={
             <div className="flex w-full flex-wrap items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => navigate({ to: "/shortcuts" })}
+                onClick={() => navigate({ to: cfg.listPath, search: cfg.listSearch })}
                 disabled={createMutation.isPending}
               >
                 Cancel

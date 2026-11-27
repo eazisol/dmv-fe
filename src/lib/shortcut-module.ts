@@ -1,7 +1,9 @@
 /** Shortcuts module paths, permissions, and copy. */
 export const shortcutModuleConfig = {
   permissionRoute: "/shortcuts",
-  listPath: "/shortcuts",
+  /** List lives under Settings → Manage Form (Shortcut tab). */
+  listPath: "/manage-forms",
+  listSearch: { tab: "shortcut" } as const,
   newPath: "/shortcuts/new",
   detailPath: "/shortcuts/$id",
   queryKey: ["shortcuts"] as const,

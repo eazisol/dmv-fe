@@ -358,7 +358,7 @@ function Reg51FieldsView({
       <DossierSection title="Header / identifiers" icon={<FileText className="h-3.5 w-3.5" />}>
         <FieldGrid>
           {text("dealNumber", "Deal #")}
-          {text("stockNumber", "Stock #")}
+          {text("stockNumber", "Stock")}
           {text("custNumber", "Cust #")}
           {text("dmvFees", "DMV fees")}
           {text("reportNumber", "Report number", true)}

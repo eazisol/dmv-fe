@@ -617,12 +617,12 @@ export function DealFormFields({
           />
           <TextField<DealFormValues>
             name="salespersonNumber"
-            label="Salesperson #"
+            label="Salesperson"
             disabled={disabled}
           />
           <TextField<DealFormValues>
             name="customerNumber"
-            label="Customer #"
+            label="Customer"
             disabled={disabled}
           />
           <TextField<DealFormValues>
@@ -659,7 +659,7 @@ export function DealFormFields({
           />
           <TextField<DealFormValues>
             name="stockNumber"
-            label="STOCK #"
+            label="STOCK"
             disabled={disabled}
           />
           <TextField<DealFormValues> name="odometer" label="ODOMETER" disabled={disabled} />
@@ -685,12 +685,12 @@ export function DealFormFields({
           />
           <TextField<DealFormValues>
             name="equipNumber"
-            label="EQUIP #"
+            label="EQUIP"
             disabled={disabled}
           />
           <TextField<DealFormValues>
             name="engineNumber"
-            label="ENGINE # (MOTORCYCLE)"
+            label="ENGINE (MOTORCYCLE)"
             disabled={disabled}
           />
         </div>

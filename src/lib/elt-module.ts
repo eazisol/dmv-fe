@@ -1,7 +1,9 @@
 /** ELT module paths, permissions, and copy. */
 export const eltModuleConfig = {
   permissionRoute: "/elts",
-  listPath: "/elts",
+  /** List lives under Settings → Manage Form (ELT tab). */
+  listPath: "/manage-forms",
+  listSearch: { tab: "elt" } as const,
   newPath: "/elts/new",
   detailPath: "/elts/$id",
   queryKey: ["elts"] as const,

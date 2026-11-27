@@ -22,6 +22,18 @@ export type PermissionTreeNode = {
   children: PermissionTreeNode[];
 };
 
+/** Display-only: strip `#` from ELT menu names (e.g. "ELT #" → "ELT"). */
+function permissionMenuLabel(name: string | null | undefined, code?: string | null): string {
+  const trimmed = name?.trim() || "";
+  const codeNorm = code?.trim().toLowerCase() ?? "";
+  const isEltMenu =
+    codeNorm === "elt" ||
+    codeNorm === "elts" ||
+    /^elt(\s|#|$)/i.test(trimmed);
+  if (!isEltMenu) return trimmed;
+  return trimmed.replace(/#/g, "").replace(/\s+/g, " ").trim();
+}
+
 function cloneNode(node: PermissionTreeNode): PermissionTreeNode {
   return {
     ...node,
@@ -34,10 +46,14 @@ export function clonePermissionTree(tree: PermissionTreeNode[]): PermissionTreeN
 }
 
 function mapMenuToNode(menu: ApiMenuDefinition): PermissionTreeNode {
+  const menuCode = menu.code?.trim() || "";
   return {
     menuId: menu.id,
-    menuName: menu.name?.trim() || menu.code?.trim() || `Menu #${menu.id}`,
-    menuCode: menu.code?.trim() || "",
+    menuName:
+      permissionMenuLabel(menu.name, menuCode) ||
+      menuCode ||
+      `Menu #${menu.id}`,
+    menuCode,
     parentMenuId: menu.parentMenuId,
     orderBy: menu.orderBy,
     read: false,
@@ -129,10 +145,14 @@ export function mergePermissions(
   const orphans: PermissionTreeNode[] = [];
   for (const perm of flatPerms) {
     if (knownIds.has(perm.menuId)) continue;
+    const orphanCode = perm.menuCode?.trim() || "";
     orphans.push({
       menuId: perm.menuId,
-      menuName: perm.menuName?.trim() || perm.menuCode?.trim() || `Menu #${perm.menuId}`,
-      menuCode: perm.menuCode?.trim() || "",
+      menuName:
+        permissionMenuLabel(perm.menuName, orphanCode) ||
+        orphanCode ||
+        `Menu #${perm.menuId}`,
+      menuCode: orphanCode,
       parentMenuId: null,
       orderBy: Number.MAX_SAFE_INTEGER,
       read: Boolean(perm.read),

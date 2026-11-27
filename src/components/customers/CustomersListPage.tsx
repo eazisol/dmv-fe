@@ -72,7 +72,7 @@ export function CustomersListPage() {
       },
       {
         id: "number",
-        header: "Customer #",
+        header: "Customer",
         truncate: true,
         width: "14%",
         cell: (row) => (

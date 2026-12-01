@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Loader2, Pencil, ScanLine, Trash2 } from "lucide-react";
+import { Eye, FilePlus2, Loader2, Pencil, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -116,7 +116,9 @@ function StatusBadge({ status }: { status: string }) {
       ? "border-emerald-300/70 bg-emerald-50 text-emerald-900"
       : status === "Failed"
         ? "border-red-300/70 bg-red-50 text-red-900"
-        : "border-amber-300/70 bg-amber-50 text-amber-950";
+        : status === "Manual"
+          ? "border-sky-300/70 bg-sky-50 text-sky-900"
+          : "border-amber-300/70 bg-amber-50 text-amber-950";
   return (
     <span
       className={cn(
@@ -141,6 +143,12 @@ export function ScansListPage() {
   const [customerId, setCustomerId] = useState("");
   const [customerLabel, setCustomerLabel] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<ApiDocumentScanListItem | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualDocumentType, setManualDocumentType] = useState(
+    DOCUMENT_SCAN_TYPE_OPTIONS[0]?.value ?? "",
+  );
+  const [manualCustomerId, setManualCustomerId] = useState("");
+  const [manualCustomerLabel, setManualCustomerLabel] = useState<string | null>(null);
   const { searchInput, setSearchInput, search, clearSearch } = useDebouncedSearch({
     onPageReset: () => setPage(1),
   });
@@ -176,6 +184,29 @@ export function ScansListPage() {
     },
   });
 
+  const createManualMutation = useMutation({
+    mutationFn: () =>
+      documentScansService.createManual({
+        documentType: manualDocumentType,
+        customerId: manualCustomerId || undefined,
+      }),
+    onSuccess: (res) => {
+      toast.success(res.message || "Form created");
+      queryClient.invalidateQueries({ queryKey: cfg.queryKey });
+      setManualOpen(false);
+      setManualCustomerId("");
+      setManualCustomerLabel(null);
+      const id = res.data?.id;
+      if (id) {
+        navigate({
+          to: "/scans/$id",
+          params: { id },
+          search: { mode: "edit" },
+        });
+      }
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => documentScansService.remove(id),
     onSuccess: (res) => {
@@ -184,6 +215,13 @@ export function ScansListPage() {
       queryClient.invalidateQueries({ queryKey: cfg.queryKey });
     },
   });
+
+  function openManualCreate() {
+    setManualDocumentType(DOCUMENT_SCAN_TYPE_OPTIONS[0]?.value ?? "");
+    setManualCustomerId("");
+    setManualCustomerLabel(null);
+    setManualOpen(true);
+  }
 
   const columns = useMemo<DataTableColumn<ApiDocumentScanListItem>[]>(
     () => [
@@ -332,7 +370,16 @@ export function ScansListPage() {
                 />
                 <Button
                   size="sm"
-                  disabled={scanMutation.isPending}
+                  variant="outline"
+                  disabled={scanMutation.isPending || createManualMutation.isPending}
+                  onClick={openManualCreate}
+                >
+                  <FilePlus2 className="h-4 w-4" />
+                  {cfg.labels.createManualButton}
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={scanMutation.isPending || createManualMutation.isPending}
                   onClick={() => fileRef.current?.click()}
                 >
                   {scanMutation.isPending ? (
@@ -396,17 +443,32 @@ export function ScansListPage() {
             description: hasActiveFilters
               ? "No scans match your search or filters."
               : canModify
-                ? "Upload a single form or a multi-page packet (REG 397 / 51 / 227 / 262 / 156 / 343). Type is detected automatically."
+                ? "Scan a form PDF/image, or create one manually and fill fields yourself (REG 397 / 51 / 227 / 262 / 156 / 343)."
                 : "No scans match your filters.",
             action: hasActiveFilters ? (
               <Button variant="outline" size="sm" onClick={clearFilters}>
                 Clear filters
               </Button>
             ) : canModify ? (
-              <Button size="sm" disabled={scanMutation.isPending} onClick={() => fileRef.current?.click()}>
-                <ScanLine className="h-4 w-4" />
-                {cfg.labels.addButton}
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={scanMutation.isPending || createManualMutation.isPending}
+                  onClick={openManualCreate}
+                >
+                  <FilePlus2 className="h-4 w-4" />
+                  {cfg.labels.createManualButton}
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={scanMutation.isPending || createManualMutation.isPending}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <ScanLine className="h-4 w-4" />
+                  {cfg.labels.addButton}
+                </Button>
+              </div>
             ) : undefined,
           }}
           rowActions={rowActions}
@@ -425,6 +487,103 @@ export function ScansListPage() {
             controlsAlign: "center",
           }}
         />
+
+        {manualOpen ? (
+          <div
+            className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
+            onClick={() => {
+              if (!createManualMutation.isPending) setManualOpen(false);
+            }}
+          >
+            <div
+              className="w-full max-w-md rounded-lg border bg-card p-6"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h3 className="font-display text-lg font-semibold">Create form manually</h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Choose a document type to open an empty form you can fill without scanning.
+              </p>
+              <div className="mt-4 space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium" htmlFor="manual-document-type">
+                    Document type
+                  </label>
+                  <Select
+                    value={manualDocumentType}
+                    onValueChange={setManualDocumentType}
+                    disabled={createManualMutation.isPending}
+                  >
+                    <SelectTrigger id="manual-document-type" className="h-9 w-full">
+                      <SelectValue placeholder="Select form type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DOCUMENT_SCAN_TYPE_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium">Customer (optional)</label>
+                  <SearchableSelect
+                    value={manualCustomerId}
+                    onValueChange={(value) => {
+                      if (!value) {
+                        setManualCustomerId("");
+                        setManualCustomerLabel(null);
+                      }
+                    }}
+                    onSelect={(option) => {
+                      setManualCustomerId(option.value);
+                      setManualCustomerLabel(option.label);
+                    }}
+                    queryKey={["customers", "scan-manual-create"]}
+                    fetchOptions={fetchCustomerFilterOptions}
+                    selectedLabel={manualCustomerLabel}
+                    emptyOption={{ value: "", label: "No customer" }}
+                    placeholder="No customer"
+                    searchPlaceholder="Search customers…"
+                    aria-label="Optional customer"
+                    className="w-full"
+                    clearable={Boolean(manualCustomerId)}
+                    clearLabel="No customer"
+                    disabled={createManualMutation.isPending}
+                  />
+                </div>
+              </div>
+              <div className="mt-6 flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setManualOpen(false)}
+                  disabled={createManualMutation.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={createManualMutation.isPending || !manualDocumentType}
+                  onClick={async () => {
+                    try {
+                      await createManualMutation.mutateAsync();
+                    } catch (err) {
+                      notifyApiError(err, "Failed to create form");
+                    }
+                  }}
+                >
+                  {createManualMutation.isPending ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FilePlus2 className="mr-1 h-4 w-4" />
+                  )}
+                  {createManualMutation.isPending ? "Creating…" : "Create & edit"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {confirmDel ? (
           <div

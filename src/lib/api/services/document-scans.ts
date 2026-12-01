@@ -465,6 +465,12 @@ export const documentScansService = {
     });
   },
 
+  createManual: (payload: { documentType: string; customerId?: string }) =>
+    http.post<ApiEnvelope<ApiDocumentScan>>("DocumentScans/manual", {
+      documentType: payload.documentType,
+      ...(payload.customerId ? { customerId: payload.customerId } : {}),
+    }),
+
   rescan: (id: string) =>
     http.post<ApiEnvelope<ApiDocumentScan>>(`DocumentScans/${id}/rescan`, undefined, {
       timeout: 120_000,

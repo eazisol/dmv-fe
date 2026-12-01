@@ -9,6 +9,7 @@ export const scanModuleConfig = {
     entity: "scan",
     entityTitle: "Document scan",
     addButton: "Scan document",
+    createManualButton: "Create manually",
     viewTitle: "Scan detail",
     backLabel: "Back to scans",
     emptyTitle: "No scans yet",

@@ -773,22 +773,24 @@ function ScanDetailBody({
                       Edit
                     </Button>
                   </Can>
-                  <Can route={cfg.permissionRoute} action="modify">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-white/40 bg-transparent text-white hover:bg-white/15 hover:!text-white"
-                      disabled={rescanning}
-                      onClick={() => void onRescan()}
-                    >
-                      {rescanning ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <ScanLine className="h-4 w-4" />
-                      )}
-                      {rescanning ? "Rescanning…" : "Rescan"}
-                    </Button>
-                  </Can>
+                  {fileUrl ? (
+                    <Can route={cfg.permissionRoute} action="modify">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-white/40 bg-transparent text-white hover:bg-white/15 hover:!text-white"
+                        disabled={rescanning}
+                        onClick={() => void onRescan()}
+                      >
+                        {rescanning ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <ScanLine className="h-4 w-4" />
+                        )}
+                        {rescanning ? "Rescanning…" : "Rescan"}
+                      </Button>
+                    </Can>
+                  ) : null}
                 </>
               )}
               {fileUrl ? (

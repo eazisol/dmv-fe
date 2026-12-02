@@ -41,6 +41,8 @@ function Field({
   info,
   wide = false,
   className,
+  invalid = false,
+  fieldKey,
   onChange,
 }: {
   label: string;
@@ -51,21 +53,26 @@ function Field({
   info?: string;
   wide?: boolean;
   className?: string;
+  invalid?: boolean;
+  fieldKey?: string;
   onChange?: (value: string | boolean | null) => void;
 }) {
   if (kind === "bool") {
     const checked = value === true;
     return (
       <label
+        data-field={fieldKey}
         className={cn(
-          "flex min-w-0 items-start gap-2.5 py-0.5",
+          "flex min-w-0 items-start gap-2.5 rounded-md py-0.5",
           wide && "col-span-full",
+          invalid && "ring-1 ring-destructive/70 px-1.5",
           className,
         )}
       >
         <Checkbox
           checked={checked}
           disabled={!editing}
+          aria-invalid={invalid || undefined}
           className={cn("mt-0.5", !editing && "disabled:cursor-default disabled:opacity-100")}
           onCheckedChange={(next) => {
             if (!editing) return;
@@ -81,15 +88,23 @@ function Field({
   }
 
   return (
-    <div className={cn("min-w-0 space-y-1", wide && "col-span-full", className)}>
+    <div
+      className={cn("min-w-0 space-y-1", wide && "col-span-full", className)}
+      data-field={fieldKey}
+    >
       <div className="flex items-center gap-1.5 text-[13px] font-bold tracking-[0.02em] text-foreground/90">
         <span>{label}</span>
         {info ? <FormFieldHint description={info} /> : null}
       </div>
       {editing ? (
         <Input
+          name={fieldKey}
           value={typeof value === "string" ? value : value == null ? "" : String(value)}
-          className={cn(mono && "font-mono text-xs")}
+          aria-invalid={invalid || undefined}
+          className={cn(
+            mono && "font-mono text-xs",
+            invalid && "border-destructive focus-visible:ring-destructive",
+          )}
           onChange={(e) => onChange?.(e.target.value)}
         />
       ) : (
@@ -177,14 +192,21 @@ export function TypedScanFieldsView<K extends string>({
   onChange,
   sections,
   evidence,
+  invalidFields,
 }: {
   fields: Record<string, string | boolean | null | undefined> | null | undefined;
   editing: boolean;
   onChange: (key: K, value: string | boolean | null) => void;
   sections: ScanSectionDef<K>[];
   evidence?: ApiDocumentEvidence[] | null;
+  invalidFields?: ReadonlySet<string> | Record<string, string>;
 }) {
   const f = fields ?? {};
+  const isInvalid = (key: string) => {
+    if (!invalidFields) return false;
+    if (invalidFields instanceof Set) return invalidFields.has(key);
+    return Boolean((invalidFields as Record<string, string>)[key]);
+  };
 
   return (
     <div className="space-y-4">
@@ -195,23 +217,27 @@ export function TypedScanFieldsView<K extends string>({
               field.kind === "bool" ? (
                 <Field
                   key={field.key}
+                  fieldKey={field.key}
                   label={field.label}
                   value={(f[field.key] as boolean | null | undefined) ?? false}
                   editing={editing}
                   kind="bool"
                   info={field.info}
                   wide={field.wide}
+                  invalid={isInvalid(field.key)}
                   onChange={(v) => onChange(field.key, v)}
                 />
               ) : (
                 <Field
                   key={field.key}
+                  fieldKey={field.key}
                   label={field.label}
                   value={coalesceText(f[field.key], field.fallbackKey ? f[field.fallbackKey] : null)}
                   mono={field.mono}
                   editing={editing}
                   info={field.info}
                   wide={field.wide}
+                  invalid={isInvalid(field.key)}
                   onChange={(v) =>
                     onChange(field.key, typeof v === "string" ? v : v == null ? null : String(v))
                   }

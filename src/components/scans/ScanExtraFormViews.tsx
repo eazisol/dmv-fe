@@ -343,14 +343,18 @@ function asRecord<T extends object>(fields: T | null | undefined) {
   return (fields ?? {}) as Record<string, string | boolean | null | undefined>;
 }
 
+type InvalidFieldsProp = ReadonlySet<string> | Record<string, string>;
+
 export function Reg227FieldsView({
   fields,
   editing,
   onChange,
+  invalidFields,
 }: {
   fields: ApiReg227Fields | null | undefined;
   editing: boolean;
   onChange: (key: keyof ApiReg227Fields, value: string | boolean | null) => void;
+  invalidFields?: InvalidFieldsProp;
 }) {
   return (
     <TypedScanFieldsView
@@ -359,6 +363,7 @@ export function Reg227FieldsView({
       onChange={onChange}
       sections={REG227_SECTIONS}
       evidence={fields?.evidence}
+      invalidFields={invalidFields}
     />
   );
 }
@@ -367,10 +372,12 @@ export function Reg262FieldsView({
   fields,
   editing,
   onChange,
+  invalidFields,
 }: {
   fields: ApiReg262Fields | null | undefined;
   editing: boolean;
   onChange: (key: keyof ApiReg262Fields, value: string | boolean | null) => void;
+  invalidFields?: InvalidFieldsProp;
 }) {
   return (
     <TypedScanFieldsView
@@ -379,6 +386,7 @@ export function Reg262FieldsView({
       onChange={onChange}
       sections={REG262_SECTIONS}
       evidence={fields?.evidence}
+      invalidFields={invalidFields}
     />
   );
 }
@@ -387,10 +395,12 @@ export function Reg156FieldsView({
   fields,
   editing,
   onChange,
+  invalidFields,
 }: {
   fields: ApiReg156Fields | null | undefined;
   editing: boolean;
   onChange: (key: keyof ApiReg156Fields, value: string | boolean | null) => void;
+  invalidFields?: InvalidFieldsProp;
 }) {
   return (
     <TypedScanFieldsView
@@ -399,6 +409,7 @@ export function Reg156FieldsView({
       onChange={onChange}
       sections={REG156_SECTIONS}
       evidence={fields?.evidence}
+      invalidFields={invalidFields}
     />
   );
 }
@@ -407,10 +418,12 @@ export function Reg343FieldsView({
   fields,
   editing,
   onChange,
+  invalidFields,
 }: {
   fields: ApiReg343Fields | null | undefined;
   editing: boolean;
   onChange: (key: keyof ApiReg343Fields, value: string | boolean | null) => void;
+  invalidFields?: InvalidFieldsProp;
 }) {
   return (
     <TypedScanFieldsView
@@ -419,6 +432,7 @@ export function Reg343FieldsView({
       onChange={onChange}
       sections={REG343_SECTIONS}
       evidence={fields?.evidence}
+      invalidFields={invalidFields}
     />
   );
 }

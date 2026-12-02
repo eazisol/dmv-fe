@@ -41,6 +41,11 @@ import {
   Reg343FieldsView,
 } from "@/components/scans/ScanExtraFormViews";
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
+import {
+  firstScanErrorField,
+  validateScanFields,
+  type ScanFieldErrors,
+} from "@/lib/scan-form-validation";
 import { cn } from "@/lib/utils";
 
 type Reg397FieldKey = keyof ApiReg397Fields;
@@ -99,6 +104,8 @@ function Field({
   kind = "text",
   info,
   className,
+  invalid = false,
+  fieldKey,
   onChange,
 }: {
   label: string;
@@ -108,10 +115,12 @@ function Field({
   kind?: "text" | "bool";
   info?: string;
   className?: string;
+  invalid?: boolean;
+  fieldKey?: string;
   onChange?: (value: string | boolean | null) => void;
 }) {
   return (
-    <div className={cn("min-w-0 space-y-1", className)}>
+    <div className={cn("min-w-0 space-y-1", className)} data-field={fieldKey}>
       <div className="flex items-center gap-1.5 text-[13px] font-bold tracking-[0.02em] text-foreground/90">
         <span>{label}</span>
         {info ? <FormFieldHint description={info} /> : null}
@@ -119,7 +128,12 @@ function Field({
       {editing ? (
         kind === "bool" ? (
           <select
-            className="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
+            name={fieldKey}
+            aria-invalid={invalid || undefined}
+            className={cn(
+              "flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm",
+              invalid && "border-destructive focus-visible:ring-destructive",
+            )}
             value={value === true ? "yes" : value === false ? "no" : ""}
             onChange={(e) => {
               const v = e.target.value;
@@ -132,8 +146,13 @@ function Field({
           </select>
         ) : (
           <Input
+            name={fieldKey}
             value={typeof value === "string" ? value : value == null ? "" : String(value)}
-            className={cn(mono && "font-mono text-xs")}
+            aria-invalid={invalid || undefined}
+            className={cn(
+              mono && "font-mono text-xs",
+              invalid && "border-destructive focus-visible:ring-destructive",
+            )}
             onChange={(e) => onChange?.(e.target.value)}
           />
         )
@@ -195,29 +214,35 @@ function FieldsView({
   fields,
   editing,
   onChange,
+  invalidFields,
 }: {
   fields: ApiReg397Fields | null | undefined;
   editing: boolean;
   onChange: (key: Reg397FieldKey, value: string | boolean | null) => void;
+  invalidFields?: Record<string, string>;
 }) {
   const f = fields ?? ({} as ApiReg397Fields);
   const text = (key: Reg397FieldKey, label: string, mono = false, info?: string) => (
     <Field
+      fieldKey={key}
       label={label}
       value={f[key] as string | null | undefined}
       mono={mono}
       editing={editing}
       info={info}
+      invalid={Boolean(invalidFields?.[key])}
       onChange={(v) => onChange(key, typeof v === "string" ? v : v == null ? null : String(v))}
     />
   );
   const bool = (key: Reg397FieldKey, label: string, info?: string) => (
     <Field
+      fieldKey={key}
       label={label}
       value={(f[key] as boolean | null | undefined) ?? false}
       editing={editing}
       kind="bool"
       info={info}
+      invalid={Boolean(invalidFields?.[key])}
       onChange={(v) => onChange(key, v)}
     />
   );
@@ -326,29 +351,35 @@ function Reg51FieldsView({
   fields,
   editing,
   onChange,
+  invalidFields,
 }: {
   fields: ApiReg51Fields | null | undefined;
   editing: boolean;
   onChange: (key: Reg51FieldKey, value: string | boolean | null) => void;
+  invalidFields?: Record<string, string>;
 }) {
   const f = fields ?? ({} as ApiReg51Fields);
   const text = (key: Reg51FieldKey, label: string, mono = false, info?: string) => (
     <Field
+      fieldKey={key}
       label={label}
       value={f[key] as string | null | undefined}
       mono={mono}
       editing={editing}
       info={info}
+      invalid={Boolean(invalidFields?.[key])}
       onChange={(v) => onChange(key, typeof v === "string" ? v : v == null ? null : String(v))}
     />
   );
   const bool = (key: Reg51FieldKey, label: string, info?: string) => (
     <Field
+      fieldKey={key}
       label={label}
       value={(f[key] as boolean | null | undefined) ?? false}
       editing={editing}
       kind="bool"
       info={info}
+      invalid={Boolean(invalidFields?.[key])}
       onChange={(v) => onChange(key, v)}
     />
   );
@@ -592,6 +623,7 @@ function ScanDetailBody({
   const type = scan.documentType;
   const [showOcr, setShowOcr] = useState(false);
   const [editing, setEditing] = useState(startEditing);
+  const [fieldErrors, setFieldErrors] = useState<ScanFieldErrors>({});
   const [draft397, setDraft397] = useState(() => cloneOf<ApiReg397Fields>(scan.fields));
   const [draft51, setDraft51] = useState(() => cloneOf<ApiReg51Fields>(scan.reg51Fields));
   const [draft227, setDraft227] = useState(() => cloneOf<ApiReg227Fields>(scan.reg227Fields));
@@ -599,6 +631,31 @@ function ScanDetailBody({
   const [draft156, setDraft156] = useState(() => cloneOf<ApiReg156Fields>(scan.reg156Fields));
   const [draft343, setDraft343] = useState(() => cloneOf<ApiReg343Fields>(scan.reg343Fields));
   const fileUrl = resolveUploadUrl(scan.filePath);
+  const isManual = scan.status === "Manual";
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const focusInvalidField = (key: string) => {
+    if (typeof document === "undefined") return;
+    requestAnimationFrame(() => {
+      const el =
+        (document.querySelector(`[name="${key}"]`) as HTMLElement | null) ??
+        (document.querySelector(`[data-field="${key}"]`) as HTMLElement | null);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      try {
+        el?.focus({ preventScroll: true });
+      } catch {
+        /* ignore */
+      }
+    });
+  };
 
   useEffect(() => {
     setEditing(startEditing);
@@ -625,6 +682,7 @@ function ScanDetailBody({
 
   const setEditMode = (next: boolean) => {
     setEditing(next);
+    if (!next) setFieldErrors({});
     void navigate({
       to: "/scans/$id",
       params: { id: scanId },
@@ -640,6 +698,7 @@ function ScanDetailBody({
     setDraft262(cloneOf(scan.reg262Fields));
     setDraft156(cloneOf(scan.reg156Fields));
     setDraft343(cloneOf(scan.reg343Fields));
+    setFieldErrors({});
   };
 
   const openEdit = () => {
@@ -670,7 +729,17 @@ function ScanDetailBody({
   };
 
   const handleSave = async () => {
-    const ok = await onSaveFields(currentDraft());
+    const draft = currentDraft();
+    const result = validateScanFields(type, draft, { isManual });
+    if (!result.ok) {
+      setFieldErrors(result.fieldErrors);
+      toast.error(result.message, { id: "form-validation" });
+      const first = firstScanErrorField(result.fieldErrors);
+      if (first) focusInvalidField(first);
+      return;
+    }
+    setFieldErrors({});
+    const ok = await onSaveFields(draft);
     if (ok) setEditMode(false);
   };
 
@@ -856,37 +925,61 @@ function ScanDetailBody({
         <Reg51FieldsView
           fields={editing ? draft51 : scan.reg51Fields}
           editing={editing}
-          onChange={(key, value) => setDraft51((prev) => ({ ...prev, [key]: value }))}
+          invalidFields={fieldErrors}
+          onChange={(key, value) => {
+            clearFieldError(key);
+            setDraft51((prev) => ({ ...prev, [key]: value }));
+          }}
         />
       ) : type === DOCUMENT_SCAN_TYPES.REG_227 ? (
         <Reg227FieldsView
           fields={editing ? draft227 : scan.reg227Fields}
           editing={editing}
-          onChange={(key, value) => setDraft227((prev) => ({ ...prev, [key]: value }))}
+          invalidFields={fieldErrors}
+          onChange={(key, value) => {
+            clearFieldError(key);
+            setDraft227((prev) => ({ ...prev, [key]: value }));
+          }}
         />
       ) : type === DOCUMENT_SCAN_TYPES.REG_262 ? (
         <Reg262FieldsView
           fields={editing ? draft262 : scan.reg262Fields}
           editing={editing}
-          onChange={(key, value) => setDraft262((prev) => ({ ...prev, [key]: value }))}
+          invalidFields={fieldErrors}
+          onChange={(key, value) => {
+            clearFieldError(key);
+            setDraft262((prev) => ({ ...prev, [key]: value }));
+          }}
         />
       ) : type === DOCUMENT_SCAN_TYPES.REG_156 ? (
         <Reg156FieldsView
           fields={editing ? draft156 : scan.reg156Fields}
           editing={editing}
-          onChange={(key, value) => setDraft156((prev) => ({ ...prev, [key]: value }))}
+          invalidFields={fieldErrors}
+          onChange={(key, value) => {
+            clearFieldError(key);
+            setDraft156((prev) => ({ ...prev, [key]: value }));
+          }}
         />
       ) : type === DOCUMENT_SCAN_TYPES.REG_343 ? (
         <Reg343FieldsView
           fields={editing ? draft343 : scan.reg343Fields}
           editing={editing}
-          onChange={(key, value) => setDraft343((prev) => ({ ...prev, [key]: value }))}
+          invalidFields={fieldErrors}
+          onChange={(key, value) => {
+            clearFieldError(key);
+            setDraft343((prev) => ({ ...prev, [key]: value }));
+          }}
         />
       ) : (
         <FieldsView
           fields={editing ? draft397 : scan.fields}
           editing={editing}
-          onChange={(key, value) => setDraft397((prev) => ({ ...prev, [key]: value }))}
+          invalidFields={fieldErrors}
+          onChange={(key, value) => {
+            clearFieldError(key);
+            setDraft397((prev) => ({ ...prev, [key]: value }));
+          }}
         />
       )}
     </div>

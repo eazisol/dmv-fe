@@ -36,6 +36,7 @@ import {
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
 import { DROPDOWN_FETCH_SIZE } from "@/lib/dropdown-fetch";
 import { formatDateTime } from "@/lib/module-ui";
+import { createManualScanSchema } from "@/lib/scan-form-validation";
 import { cn } from "@/lib/utils";
 
 async function fetchCustomerFilterOptions(search: string): Promise<SearchableSelectOption[]> {
@@ -144,9 +145,10 @@ export function ScansListPage() {
   const [customerLabel, setCustomerLabel] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<ApiDocumentScanListItem | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
-  const [manualDocumentType, setManualDocumentType] = useState(
+  const [manualDocumentType, setManualDocumentType] = useState<string>(
     DOCUMENT_SCAN_TYPE_OPTIONS[0]?.value ?? "",
   );
+  const [manualDocumentTypeInvalid, setManualDocumentTypeInvalid] = useState(false);
   const [manualCustomerId, setManualCustomerId] = useState("");
   const [manualCustomerLabel, setManualCustomerLabel] = useState<string | null>(null);
   const { searchInput, setSearchInput, search, clearSearch } = useDebouncedSearch({
@@ -218,6 +220,7 @@ export function ScansListPage() {
 
   function openManualCreate() {
     setManualDocumentType(DOCUMENT_SCAN_TYPE_OPTIONS[0]?.value ?? "");
+    setManualDocumentTypeInvalid(false);
     setManualCustomerId("");
     setManualCustomerLabel(null);
     setManualOpen(true);
@@ -510,10 +513,21 @@ export function ScansListPage() {
                   </label>
                   <Select
                     value={manualDocumentType}
-                    onValueChange={setManualDocumentType}
+                    onValueChange={(value) => {
+                      setManualDocumentType(value);
+                      setManualDocumentTypeInvalid(false);
+                    }}
                     disabled={createManualMutation.isPending}
                   >
-                    <SelectTrigger id="manual-document-type" className="h-9 w-full">
+                    <SelectTrigger
+                      id="manual-document-type"
+                      aria-invalid={manualDocumentTypeInvalid || undefined}
+                      className={cn(
+                        "h-9 w-full",
+                        manualDocumentTypeInvalid &&
+                          "border-destructive focus:ring-destructive",
+                      )}
+                    >
                       <SelectValue placeholder="Select form type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -564,8 +578,20 @@ export function ScansListPage() {
                 </Button>
                 <Button
                   size="sm"
-                  disabled={createManualMutation.isPending || !manualDocumentType}
+                  disabled={createManualMutation.isPending}
                   onClick={async () => {
+                    const parsed = createManualScanSchema.safeParse({
+                      documentType: manualDocumentType,
+                      customerId: manualCustomerId || undefined,
+                    });
+                    if (!parsed.success) {
+                      setManualDocumentTypeInvalid(true);
+                      toast.error(
+                        parsed.error.issues[0]?.message || "Select a document type",
+                        { id: "form-validation" },
+                      );
+                      return;
+                    }
                     try {
                       await createManualMutation.mutateAsync();
                     } catch (err) {

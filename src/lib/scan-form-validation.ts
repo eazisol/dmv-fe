@@ -702,3 +702,35 @@ export function firstScanErrorField(fieldErrors: ScanFieldErrors): string | null
   const keys = Object.keys(fieldErrors);
   return keys[0] ?? null;
 }
+
+/** Soft-required field keys shown with an asterisk on manual scan edit. */
+export function getScanRequiredFieldKeys(
+  documentType: string,
+  opts?: { isManual?: boolean },
+): ReadonlySet<string> {
+  if (!opts?.isManual) return new Set();
+
+  const keys = new Set<string>(["vin", "buyerFullName"]);
+
+  if (
+    documentType === DOCUMENT_SCAN_TYPES.REG_227 ||
+    documentType === DOCUMENT_SCAN_TYPES.REG_262 ||
+    documentType === DOCUMENT_SCAN_TYPES.REG_156 ||
+    documentType === DOCUMENT_SCAN_TYPES.REG_343
+  ) {
+    keys.add("licensePlateNumber");
+  }
+
+  if (documentType === DOCUMENT_SCAN_TYPES.REG_227) {
+    keys.add("replacementTitleSelected");
+    keys.add("transferWithReplacementSelected");
+  }
+
+  if (documentType === DOCUMENT_SCAN_TYPES.REG_156) {
+    // Representative fields for "at least one request / reason" soft rules.
+    keys.add("requestLicensePlates");
+    keys.add("itemLost");
+  }
+
+  return keys;
+}

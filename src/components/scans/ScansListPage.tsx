@@ -510,6 +510,9 @@ export function ScansListPage() {
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium" htmlFor="manual-document-type">
                     Document type
+                    <span className="ml-0.5 text-destructive" aria-hidden>
+                      *
+                    </span>
                   </label>
                   <Select
                     value={manualDocumentType}

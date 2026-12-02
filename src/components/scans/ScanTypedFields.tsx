@@ -42,6 +42,7 @@ function Field({
   wide = false,
   className,
   invalid = false,
+  required = false,
   fieldKey,
   onChange,
 }: {
@@ -54,9 +55,17 @@ function Field({
   wide?: boolean;
   className?: string;
   invalid?: boolean;
+  required?: boolean;
   fieldKey?: string;
   onChange?: (value: string | boolean | null) => void;
 }) {
+  const showRequired = editing && required;
+  const requiredMark = showRequired ? (
+    <span className="ml-0.5 text-destructive" aria-hidden>
+      *
+    </span>
+  ) : null;
+
   if (kind === "bool") {
     const checked = value === true;
     return (
@@ -73,6 +82,7 @@ function Field({
           checked={checked}
           disabled={!editing}
           aria-invalid={invalid || undefined}
+          aria-required={showRequired || undefined}
           className={cn("mt-0.5", !editing && "disabled:cursor-default disabled:opacity-100")}
           onCheckedChange={(next) => {
             if (!editing) return;
@@ -81,6 +91,7 @@ function Field({
         />
         <span className="text-[13px] font-medium leading-snug text-foreground/90">
           {label}
+          {requiredMark}
           {info ? <FormFieldHint description={info} /> : null}
         </span>
       </label>
@@ -93,7 +104,10 @@ function Field({
       data-field={fieldKey}
     >
       <div className="flex items-center gap-1.5 text-[13px] font-bold tracking-[0.02em] text-foreground/90">
-        <span>{label}</span>
+        <span>
+          {label}
+          {requiredMark}
+        </span>
         {info ? <FormFieldHint description={info} /> : null}
       </div>
       {editing ? (
@@ -101,6 +115,7 @@ function Field({
           name={fieldKey}
           value={typeof value === "string" ? value : value == null ? "" : String(value)}
           aria-invalid={invalid || undefined}
+          aria-required={showRequired || undefined}
           className={cn(
             mono && "font-mono text-xs",
             invalid && "border-destructive focus-visible:ring-destructive",
@@ -193,6 +208,7 @@ export function TypedScanFieldsView<K extends string>({
   sections,
   evidence,
   invalidFields,
+  requiredFields,
 }: {
   fields: Record<string, string | boolean | null | undefined> | null | undefined;
   editing: boolean;
@@ -200,6 +216,7 @@ export function TypedScanFieldsView<K extends string>({
   sections: ScanSectionDef<K>[];
   evidence?: ApiDocumentEvidence[] | null;
   invalidFields?: ReadonlySet<string> | Record<string, string>;
+  requiredFields?: ReadonlySet<string>;
 }) {
   const f = fields ?? {};
   const isInvalid = (key: string) => {
@@ -207,6 +224,7 @@ export function TypedScanFieldsView<K extends string>({
     if (invalidFields instanceof Set) return invalidFields.has(key);
     return Boolean((invalidFields as Record<string, string>)[key]);
   };
+  const isRequired = (key: string) => requiredFields?.has(key) ?? false;
 
   return (
     <div className="space-y-4">
@@ -225,6 +243,7 @@ export function TypedScanFieldsView<K extends string>({
                   info={field.info}
                   wide={field.wide}
                   invalid={isInvalid(field.key)}
+                  required={isRequired(field.key)}
                   onChange={(v) => onChange(field.key, v)}
                 />
               ) : (
@@ -238,6 +257,7 @@ export function TypedScanFieldsView<K extends string>({
                   info={field.info}
                   wide={field.wide}
                   invalid={isInvalid(field.key)}
+                  required={isRequired(field.key)}
                   onChange={(v) =>
                     onChange(field.key, typeof v === "string" ? v : v == null ? null : String(v))
                   }

@@ -33,6 +33,7 @@ import {
   type ApiDocumentScan,
   type ApiReg156Fields,
   type ApiReg227Fields,
+  type ApiReg227LegalOwnerEntry,
   type ApiReg262Fields,
   type ApiReg343CertifierEntry,
   type ApiReg343CoOwnerEntry,
@@ -63,6 +64,10 @@ import {
   type ScanFieldErrors,
 } from "@/lib/scan-form-validation";
 import {
+  hydrateReg227Fields,
+  prepareReg227PutPayload,
+} from "@/lib/reg227-fields";
+import {
   hydrateReg343Fields,
   prepareReg343PutPayload,
 } from "@/lib/reg343-fields";
@@ -90,6 +95,10 @@ function dash(value: string | boolean | null | undefined) {
 
 function cloneOf<T extends object>(fields: T | null | undefined): T {
   return structuredClone(fields ?? ({} as T));
+}
+
+function cloneReg227(fields: ApiReg227Fields | null | undefined): ApiReg227Fields {
+  return hydrateReg227Fields(cloneOf(fields));
 }
 
 function cloneReg343(fields: ApiReg343Fields | null | undefined): ApiReg343Fields {
@@ -869,9 +878,6 @@ function Reg51FieldsView({
       <DossierSection title="Signatures & lien" icon={<PenLine className="h-3.5 w-3.5" />}>
         <FieldGrid>
           {bool("purchaserSignaturePresent", "Purchaser signature present")}
-          {text("purchaserSignatureName", "Purchaser signature name")}
-          {text("authorizedAgentName", "Authorized agent signature name")}
-          {text("lienholder", "Lienholder")}
         </FieldGrid>
       </DossierSection>
 
@@ -1085,7 +1091,7 @@ export function ScanDetailBody({
   const [fieldErrors, setFieldErrors] = useState<ScanFieldErrors>({});
   const [draft397, setDraft397] = useState(() => cloneReg397(scan.fields));
   const [draft51, setDraft51] = useState(() => cloneOf<ApiReg51Fields>(scan.reg51Fields));
-  const [draft227, setDraft227] = useState(() => cloneOf<ApiReg227Fields>(scan.reg227Fields));
+  const [draft227, setDraft227] = useState(() => cloneReg227(scan.reg227Fields));
   const [draft262, setDraft262] = useState(() => cloneOf<ApiReg262Fields>(scan.reg262Fields));
   const [draft156, setDraft156] = useState(() => cloneOf<ApiReg156Fields>(scan.reg156Fields));
   const [draft343, setDraft343] = useState(() => cloneReg343(scan.reg343Fields));
@@ -1093,6 +1099,7 @@ export function ScanDetailBody({
   const isManual = scan.status === "Manual";
   const requiredFields = getScanRequiredFieldKeys(type, { isManual });
   const view397 = hydrateReg397Fields(scan.fields);
+  const view227 = hydrateReg227Fields(cloneOf(scan.reg227Fields));
   const view343 = hydrateReg343Fields(scan.reg343Fields);
 
   const clearFieldError = (key: string) => {
@@ -1127,7 +1134,7 @@ export function ScanDetailBody({
     if (!editing) {
       setDraft397(cloneReg397(scan.fields));
       setDraft51(cloneOf(scan.reg51Fields));
-      setDraft227(cloneOf(scan.reg227Fields));
+      setDraft227(cloneReg227(scan.reg227Fields));
       setDraft262(cloneOf(scan.reg262Fields));
       setDraft156(cloneOf(scan.reg156Fields));
       setDraft343(cloneReg343(scan.reg343Fields));
@@ -1157,7 +1164,7 @@ export function ScanDetailBody({
   const resetDrafts = () => {
     setDraft397(cloneReg397(scan.fields));
     setDraft51(cloneOf(scan.reg51Fields));
-    setDraft227(cloneOf(scan.reg227Fields));
+    setDraft227(cloneReg227(scan.reg227Fields));
     setDraft262(cloneOf(scan.reg262Fields));
     setDraft156(cloneOf(scan.reg156Fields));
     setDraft343(cloneReg343(scan.reg343Fields));
@@ -1209,9 +1216,11 @@ export function ScanDetailBody({
     const payload =
       type === DOCUMENT_SCAN_TYPES.REG_343
         ? prepareReg343PutPayload(draft as ApiReg343Fields)
-        : type === DOCUMENT_SCAN_TYPES.REG_397
-          ? prepareReg397PutPayload(draft as ApiReg397Fields)
-          : draft;
+        : type === DOCUMENT_SCAN_TYPES.REG_227
+          ? prepareReg227PutPayload(draft as ApiReg227Fields)
+          : type === DOCUMENT_SCAN_TYPES.REG_397
+            ? prepareReg397PutPayload(draft as ApiReg397Fields)
+            : draft;
     const saveResult = await onSaveFields(payload);
     if (saveResult.ok) {
       if (!isNew) setEditMode(false);
@@ -1426,13 +1435,21 @@ export function ScanDetailBody({
         />
       ) : type === DOCUMENT_SCAN_TYPES.REG_227 ? (
         <Reg227FieldsView
-          fields={editing ? draft227 : scan.reg227Fields}
+          fields={editing ? draft227 : view227}
           editing={editing}
           invalidFields={fieldErrors}
           requiredFields={requiredFields}
           onChange={(key, value) => {
             clearFieldError(key);
-            setDraft227((prev) => ({ ...prev, [key]: value }));
+            setDraft227((prev) => {
+              if (key === "legalOwners") {
+                return { ...prev, legalOwners: value as ApiReg227LegalOwnerEntry[] };
+              }
+              return {
+                ...prev,
+                [key]: value as string | boolean | null,
+              };
+            });
           }}
         />
       ) : type === DOCUMENT_SCAN_TYPES.REG_262 ? (

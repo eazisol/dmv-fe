@@ -10,12 +10,14 @@ import { Button } from "@/components/ui/button";
 import type {
   ApiReg156Fields,
   ApiReg227Fields,
+  ApiReg227LegalOwnerEntry,
   ApiReg262Fields,
   ApiReg262PartyEntry,
   ApiReg343CertifierEntry,
   ApiReg343CoOwnerEntry,
   ApiReg343Fields,
 } from "@/lib/api/services/document-scans";
+import { emptyReg227LegalOwnerEntry } from "@/lib/reg227-fields";
 import {
   clearOtherVehicleTypes,
   emptyReg343CertifierEntry,
@@ -27,7 +29,7 @@ import {
 } from "@/lib/reg343-fields";
 import { cn } from "@/lib/utils";
 
-type Reg227FlatKey = Exclude<keyof ApiReg227Fields, "evidence">;
+type Reg227FlatKey = Exclude<keyof ApiReg227Fields, "legalOwners" | "evidence">;
 
 type Reg262FlatKey = Exclude<
   keyof ApiReg262Fields,
@@ -77,13 +79,28 @@ const REG227_SECTIONS: ScanSectionDef<Reg227FlatKey>[] = [
     ],
   },
   {
+    title: "Section 2 — Legal Owner",
+    icon: "file",
+    fields: [
+      {
+        key: "legalOwnerName",
+        label: "Name of Bank/Finance Company/Individual",
+      },
+      { key: "legalOwnerAddress", label: "Business/Residence Address" },
+      { key: "legalOwnerAptSteNo", label: "Apt/Space/Ste #" },
+      { key: "legalOwnerCity", label: "City" },
+      { key: "legalOwnerState", label: "State" },
+      { key: "legalOwnerZip", label: "ZIP" },
+      {
+        key: "authorizedAgentTitle",
+        label: "Title of authorized agent signing for company",
+      },
+    ],
+  },
+  {
     title: "Legal owner / missing title",
     icon: "file",
     fields: [
-      { key: "legalOwnerName", label: "Legal owner name" },
-      { key: "legalOwnerAddress", label: "Legal owner address" },
-      { key: "legalOwnerEmail", label: "Email Address" },
-      { key: "authorizedAgentTitle", label: "Title of authorized agent signing for company" },
       { key: "titleLost", label: "Lost", kind: "bool" },
       { key: "titleStolen", label: "Stolen", kind: "bool" },
       { key: "titleIllegibleMutilated", label: "Illegible / mutilated", kind: "bool" },
@@ -145,7 +162,7 @@ const REG262_SECTIONS: ScanSectionDef<Reg262FlatKey>[] = [
     ],
   },
   {
-    title: "Buyer / seller / POA",
+    title: "Buyer / seller",
     icon: "user",
     fields: [
       { key: "buyer1PrintedName", label: "Buyer 1 printed name" },
@@ -161,8 +178,6 @@ const REG262_SECTIONS: ScanSectionDef<Reg262FlatKey>[] = [
       { key: "sellerDate", label: "Seller date", kind: "date" },
       { key: "sellerMailingAddress", label: "Seller mailing address" },
       { key: "sellerPhone", label: "Seller phone" },
-      { key: "powerOfAttorneyAppoint", label: "POA appoint" },
-      { key: "powerOfAttorneyFor", label: "POA for" },
     ],
   },
 ];
@@ -447,8 +462,114 @@ function fieldRequired(requiredFields: ReadonlySet<string> | undefined, key: str
 
 function asReg227FlatRecord(fields: ApiReg227Fields | null | undefined) {
   if (!fields) return {};
-  const { evidence: _e, ...rest } = fields;
+  const { legalOwners: _l, evidence: _e, ...rest } = fields;
   return rest as Record<string, string | boolean | null | undefined>;
+}
+
+function ensureReg227LegalOwners(
+  entries: ApiReg227LegalOwnerEntry[] | null | undefined,
+  editing: boolean,
+): ApiReg227LegalOwnerEntry[] {
+  if (entries && entries.length > 0) return entries;
+  return editing ? [emptyReg227LegalOwnerEntry()] : [];
+}
+
+function Reg227LegalOwnerList({
+  entries,
+  editing,
+  onChange,
+}: {
+  entries: ApiReg227LegalOwnerEntry[];
+  editing: boolean;
+  onChange: (next: ApiReg227LegalOwnerEntry[]) => void;
+}) {
+  const updateEntry = (
+    index: number,
+    key: keyof ApiReg227LegalOwnerEntry,
+    value: string | boolean | null,
+  ) => {
+    onChange(entries.map((entry, i) => (i === index ? { ...entry, [key]: value } : entry)));
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="text-[13px] font-semibold tracking-[0.04em] text-foreground/90">
+          Legal Owners
+        </h4>
+        {editing ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onChange([...entries, emptyReg227LegalOwnerEntry()])}
+          >
+            Add Owner
+          </Button>
+        ) : null}
+      </div>
+      {!editing && entries.length === 0 ? (
+        <div className="text-[12px] text-muted-foreground">—</div>
+      ) : null}
+      {entries.map((entry, index) => (
+        <div
+          key={`legal-owner-${index}`}
+          className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Owner {index + 1}
+            </div>
+            {editing && entries.length > 1 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-muted-foreground"
+                onClick={() => onChange(entries.filter((_, i) => i !== index))}
+              >
+                Remove
+              </Button>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3">
+            <ScanField
+              label="Printed Name"
+              value={entry.printedName}
+              editing={editing}
+              wide
+              onChange={(v) =>
+                updateEntry(
+                  index,
+                  "printedName",
+                  typeof v === "string" ? v : v == null ? null : String(v),
+                )
+              }
+            />
+            <ScanField
+              label="Email"
+              value={entry.email}
+              editing={editing}
+              onChange={(v) =>
+                updateEntry(
+                  index,
+                  "email",
+                  typeof v === "string" ? v : v == null ? null : String(v),
+                )
+              }
+            />
+            <ScanField
+              label="Signature"
+              value={entry.signaturePresent ?? false}
+              editing={editing}
+              kind="bool"
+              onChange={(v) => updateEntry(index, "signaturePresent", v === true)}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function asReg262FlatRecord(fields: ApiReg262Fields | null | undefined) {
@@ -573,23 +694,52 @@ export function Reg227FieldsView({
 }: {
   fields: ApiReg227Fields | null | undefined;
   editing: boolean;
-  onChange: (key: keyof ApiReg227Fields, value: string | boolean | null) => void;
+  onChange: (
+    key: keyof ApiReg227Fields,
+    value: string | boolean | null | ApiReg227LegalOwnerEntry[],
+  ) => void;
   invalidFields?: InvalidFieldsProp;
   requiredFields?: ReadonlySet<string>;
 }) {
+  const legalOwners = ensureReg227LegalOwners(fields?.legalOwners, editing);
+  const flatOnChange = (key: string, value: string | boolean | null) => {
+    onChange(key as keyof ApiReg227Fields, value);
+  };
+  const beforeMissing = REG227_SECTIONS.filter(
+    (s) => s.title !== "Legal owner / missing title",
+  );
+  const missingTitle = REG227_SECTIONS.filter(
+    (s) => s.title === "Legal owner / missing title",
+  );
+
   return (
     <div className="space-y-4">
       <TypedScanFieldsView
         fields={asReg227FlatRecord(fields)}
         editing={editing}
-        onChange={onChange}
-        sections={REG227_SECTIONS}
+        onChange={flatOnChange}
+        sections={beforeMissing}
         invalidFields={invalidFields}
         requiredFields={requiredFields}
       />
 
+      <TypedScanFieldsView
+        fields={asReg227FlatRecord(fields)}
+        editing={editing}
+        onChange={flatOnChange}
+        sections={missingTitle}
+        invalidFields={invalidFields}
+        requiredFields={requiredFields}
+      />
+
+      <Reg227LegalOwnerList
+        entries={legalOwners}
+        editing={editing}
+        onChange={(next) => onChange("legalOwners", next)}
+      />
+
       <ScanDossierSection title="Power of Attorney" icon={<UserRound className="h-3.5 w-3.5" />}>
-        <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           <ScanField
             label="Giver Print Name"
             value={fields?.powerOfAttorneyGiverPrintName}
@@ -652,6 +802,28 @@ export function Reg227FieldsView({
               )
             }
           />
+          <ScanField
+            label="Giver Email Address"
+            value={fields?.powerOfAttorneyGiverEmail}
+            editing={editing}
+            onChange={(v) =>
+              onChange(
+                "powerOfAttorneyGiverEmail",
+                typeof v === "string" ? v : v == null ? null : String(v),
+              )
+            }
+          />
+          <ScanField
+            label="Receiver Email Address"
+            value={fields?.powerOfAttorneyReceiverEmail}
+            editing={editing}
+            onChange={(v) =>
+              onChange(
+                "powerOfAttorneyReceiverEmail",
+                typeof v === "string" ? v : v == null ? null : String(v),
+              )
+            }
+          />
         </div>
       </ScanDossierSection>
 
@@ -705,6 +877,44 @@ export function Reg262FieldsView({
             entries={sellers}
             editing={editing}
             onChange={(next) => onChange("sellers", next)}
+          />
+        </div>
+      </ScanDossierSection>
+
+      <ScanDossierSection
+        title="Section 5 — Power of Attorney"
+        icon={<UserRound className="h-3.5 w-3.5" />}
+      >
+        <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          <ScanField
+            fieldKey="powerOfAttorneyAppoint"
+            label="POA appoint"
+            value={fields?.powerOfAttorneyAppoint}
+            editing={editing}
+            wide
+            invalid={fieldInvalid(invalidFields, "powerOfAttorneyAppoint")}
+            required={fieldRequired(requiredFields, "powerOfAttorneyAppoint")}
+            onChange={(v) =>
+              onChange(
+                "powerOfAttorneyAppoint",
+                typeof v === "string" ? v : v == null ? null : String(v),
+              )
+            }
+          />
+          <ScanField
+            fieldKey="powerOfAttorneyFor"
+            label="POA for"
+            value={fields?.powerOfAttorneyFor}
+            editing={editing}
+            wide
+            invalid={fieldInvalid(invalidFields, "powerOfAttorneyFor")}
+            required={fieldRequired(requiredFields, "powerOfAttorneyFor")}
+            onChange={(v) =>
+              onChange(
+                "powerOfAttorneyFor",
+                typeof v === "string" ? v : v == null ? null : String(v),
+              )
+            }
           />
         </div>
       </ScanDossierSection>
@@ -1437,6 +1647,34 @@ export function Reg343FieldsView({
       <ScanDossierSection title="Section 4 — Odometer Information" icon={<FileText className="h-3.5 w-3.5" />}>
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            <ScanField
+              fieldKey="vin"
+              label="VIN"
+              value={f.vin}
+              editing={editing}
+              mono
+              invalid={fieldInvalid(invalidFields, "vin")}
+              required={fieldRequired(requiredFields, "vin")}
+              onChange={textChange("vin")}
+            />
+            <ScanField
+              fieldKey="make"
+              label="Make"
+              value={f.make}
+              editing={editing}
+              invalid={fieldInvalid(invalidFields, "make")}
+              required={fieldRequired(requiredFields, "make")}
+              onChange={textChange("make")}
+            />
+            <ScanField
+              fieldKey="modelOrSeries"
+              label="Model"
+              value={f.modelOrSeries}
+              editing={editing}
+              invalid={fieldInvalid(invalidFields, "modelOrSeries")}
+              required={fieldRequired(requiredFields, "modelOrSeries")}
+              onChange={textChange("modelOrSeries")}
+            />
             <ScanField
               fieldKey="odometerReading"
               label="Odometer Reading"

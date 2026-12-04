@@ -343,8 +343,7 @@ export function ScansListPage() {
     }
   }
 
-  async function handleFilesSelected(fileList: FileList | null) {
-    const files = fileList ? Array.from(fileList) : [];
+  async function handleFilesSelected(files: File[]) {
     if (!files.length) return;
 
     if (uploadBusy) {
@@ -357,6 +356,14 @@ export function ScansListPage() {
     } catch (err) {
       notifyApiError(err, "Failed to start scan batch");
     }
+  }
+
+  function openScanFilePickerOrBatchModal() {
+    if (batchBusy) {
+      setBatchPanelVisible(true);
+      return;
+    }
+    fileRef.current?.click();
   }
 
   const columns = useMemo<DataTableColumn<ApiDocumentScanListItem>[]>(
@@ -496,7 +503,9 @@ export function ScansListPage() {
                   accept={SCAN_FILE_ACCEPT}
                   className="hidden"
                   onChange={async (event) => {
-                    const files = event.target.files;
+                    const files = event.target.files
+                      ? Array.from(event.target.files)
+                      : [];
                     event.target.value = "";
                     await handleFilesSelected(files);
                   }}
@@ -512,16 +521,8 @@ export function ScansListPage() {
                 </Button>
                 <Button
                   size="sm"
-                  disabled={uploadBusy}
-                  onClick={() => {
-                    if (batchBusy) {
-                      toast.message(
-                        "A scan batch is already in progress. Wait for it to finish.",
-                      );
-                      return;
-                    }
-                    fileRef.current?.click();
-                  }}
+                  disabled={batchMutation.isPending}
+                  onClick={openScanFilePickerOrBatchModal}
                 >
                   {uploadBusy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -535,8 +536,9 @@ export function ScansListPage() {
           }
         />
 
-        {batchPanelVisible && batchProgress ? (
+        {batchProgress ? (
           <ScanBatchProgressPanel
+            open={batchPanelVisible}
             batch={batchProgress}
             onDismiss={dismissBatchPanel}
           />
@@ -610,19 +612,15 @@ export function ScansListPage() {
                 </Button>
                 <Button
                   size="sm"
-                  disabled={uploadBusy}
-                  onClick={() => {
-                    if (batchBusy) {
-                      toast.message(
-                        "A scan batch is already in progress. Wait for it to finish.",
-                      );
-                      return;
-                    }
-                    fileRef.current?.click();
-                  }}
+                  disabled={batchMutation.isPending}
+                  onClick={openScanFilePickerOrBatchModal}
                 >
-                  <ScanLine className="h-4 w-4" />
-                  {cfg.labels.addButton}
+                  {uploadBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ScanLine className="h-4 w-4" />
+                  )}
+                  {uploadBusy ? "Scanning…" : cfg.labels.addButton}
                 </Button>
               </div>
             ) : undefined,

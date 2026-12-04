@@ -407,6 +407,23 @@ const reg227Schema = z
     countyOfResidence: textField("County", 80),
     legalOwnerName: textField("Legal owner name", 200),
     legalOwnerAddress: textField("Legal owner address", 200),
+    legalOwnerAptSteNo: textField("Legal owner apt", 40),
+    legalOwnerCity: textField("Legal owner city", 100),
+    legalOwnerState: stateField("Legal owner state"),
+    legalOwnerZip: zipField("Legal owner ZIP"),
+    legalOwnerEmail: emailField("Legal owner email"),
+    legalOwners: z
+      .array(
+        z
+          .object({
+            printedName: textField("Printed name", 200),
+            email: emailField("Email"),
+            signaturePresent: nullableBool,
+          })
+          .passthrough(),
+      )
+      .nullable()
+      .optional(),
     titleLost: nullableBool,
     titleStolen: nullableBool,
     titleIllegibleMutilated: nullableBool,
@@ -420,6 +437,14 @@ const reg227Schema = z
     section4Date: dateField("Sec. 4 date"),
     section4Phone: phoneField("Sec. 4 phone"),
     section4SignaturePresent: nullableBool,
+    powerOfAttorneyGiverPrintName: textField("POA giver print name", 200),
+    powerOfAttorneyReceiverPrintName: textField("POA receiver print name", 200),
+    powerOfAttorneyGiverSignaturePresent: nullableBool,
+    powerOfAttorneyReceiverSignaturePresent: nullableBool,
+    powerOfAttorneyGiverDate: dateField("POA giver date"),
+    powerOfAttorneyReceiverDate: dateField("POA receiver date"),
+    powerOfAttorneyGiverEmail: emailField("POA giver email"),
+    powerOfAttorneyReceiverEmail: emailField("POA receiver email"),
     evidence: evidenceField,
   })
   .passthrough();

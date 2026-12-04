@@ -291,8 +291,14 @@ export interface ApiReg227Fields {
   purchaserMailingZip: string | null;
   legalOwnerName: string | null;
   legalOwnerAddress: string | null;
+  legalOwnerAptSteNo: string | null;
+  legalOwnerCity: string | null;
+  legalOwnerState: string | null;
+  legalOwnerZip: string | null;
   legalOwnerEmail: string | null;
   authorizedAgentTitle: string | null;
+  /** Repeatable legal-owner signers; prefer over scalar legalOwnerEmail alone. */
+  legalOwners: ApiReg227LegalOwnerEntry[] | null;
   titleLost: boolean | null;
   titleStolen: boolean | null;
   titleIllegibleMutilated: boolean | null;
@@ -312,7 +318,16 @@ export interface ApiReg227Fields {
   powerOfAttorneyReceiverSignaturePresent: boolean | null;
   powerOfAttorneyGiverDate: string | null;
   powerOfAttorneyReceiverDate: string | null;
+  powerOfAttorneyGiverEmail: string | null;
+  powerOfAttorneyReceiverEmail: string | null;
   evidence: ApiDocumentEvidence[] | null;
+}
+
+export interface ApiReg227LegalOwnerEntry {
+  printedName: string | null;
+  email: string | null;
+  /** Checkbox only — never a text signature field. */
+  signaturePresent: boolean | null;
 }
 
 export interface ApiReg262PartyEntry {

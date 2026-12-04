@@ -92,6 +92,16 @@ export const eltsService = {
       { timeout: 600_000 },
     );
   },
+
+  importCsv: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return http.post<ApiEnvelope<ApiEltImportResult>>(
+      "EltNumbers/import-csv",
+      form,
+      { timeout: 120_000 },
+    );
+  },
 };
 
 export function eltDisplayName(

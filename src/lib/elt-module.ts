@@ -18,6 +18,7 @@ export const eltModuleConfig = {
     editButton: "Edit ELT",
     addButton: "Add ELT",
     importButton: "Import PDF",
+    importCsvButton: "Import CSV",
     backLabel: "Back to ELT",
     emptyTitle: "No ELT numbers yet",
     itemLabel: "ELT numbers",

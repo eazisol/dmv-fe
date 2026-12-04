@@ -44,7 +44,8 @@ const LOOKUP_ACTION_HOVER =
 export function EltsListPage({ embedded = false }: EltsListPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const pdfFileRef = useRef<HTMLInputElement>(null);
+  const csvFileRef = useRef<HTMLInputElement>(null);
   const canModify = usePermission({ route: cfg.permissionRoute, action: "modify" });
   const canDelete = usePermission({ route: cfg.permissionRoute, action: "delete" });
   const [page, setPage] = useState(1);
@@ -93,22 +94,31 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
     },
   });
 
-  const importMutation = useMutation({
+  const onImportSuccess = (res: Awaited<ReturnType<typeof eltsService.importPdf>>) => {
+    const result = res.data;
+    toast.success(
+      res.message ||
+        `Import complete: ${result?.created ?? 0} created, ${result?.updated ?? 0} updated`,
+    );
+    if (result?.errors?.length) {
+      toast.message("Some rows had issues", {
+        description: result.errors.slice(0, 3).join(" · "),
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: cfg.queryKey });
+  };
+
+  const importPdfMutation = useMutation({
     mutationFn: (file: File) => eltsService.importPdf(file),
-    onSuccess: (res) => {
-      const result = res.data;
-      toast.success(
-        res.message ||
-          `Import complete: ${result?.created ?? 0} created, ${result?.updated ?? 0} updated`,
-      );
-      if (result?.errors?.length) {
-        toast.message("Some rows had issues", {
-          description: result.errors.slice(0, 3).join(" · "),
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: cfg.queryKey });
-    },
+    onSuccess: onImportSuccess,
   });
+
+  const importCsvMutation = useMutation({
+    mutationFn: (file: File) => eltsService.importCsv(file),
+    onSuccess: onImportSuccess,
+  });
+
+  const isImporting = importPdfMutation.isPending || importCsvMutation.isPending;
 
   const columns = useMemo<DataTableColumn<ApiEltListItem>[]>(
     () => [
@@ -248,7 +258,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
     <Can route={cfg.permissionRoute} action="modify">
       <div className="flex flex-wrap items-center gap-2">
         <input
-          ref={fileRef}
+          ref={pdfFileRef}
           type="file"
           accept=".pdf,application/pdf"
           className="hidden"
@@ -260,24 +270,54 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
               toast.message("Importing ELT PDF…", {
                 description: "OCR can take a few minutes for large files.",
               });
-              await importMutation.mutateAsync(file);
+              await importPdfMutation.mutateAsync(file);
             } catch (err) {
               notifyApiError(err, "Failed to import PDF");
+            }
+          }}
+        />
+        <input
+          ref={csvFileRef}
+          type="file"
+          accept=".csv,text/csv"
+          className="hidden"
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file) return;
+            try {
+              toast.message("Importing ELT CSV…");
+              await importCsvMutation.mutateAsync(file);
+            } catch (err) {
+              notifyApiError(err, "Failed to import CSV");
             }
           }}
         />
         <Button
           size="sm"
           variant="outline"
-          disabled={importMutation.isPending}
-          onClick={() => fileRef.current?.click()}
+          disabled={isImporting}
+          onClick={() => pdfFileRef.current?.click()}
         >
-          {importMutation.isPending ? (
+          {importPdfMutation.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <FileUp className="h-4 w-4" />
           )}
-          {importMutation.isPending ? "Importing…" : cfg.labels.importButton}
+          {importPdfMutation.isPending ? "Importing…" : cfg.labels.importButton}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={isImporting}
+          onClick={() => csvFileRef.current?.click()}
+        >
+          {importCsvMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileUp className="h-4 w-4" />
+          )}
+          {importCsvMutation.isPending ? "Importing…" : cfg.labels.importCsvButton}
         </Button>
         <Button size="sm" asChild>
           <Link to={cfg.newPath}>
@@ -337,7 +377,7 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
           emptyState={{
             title: cfg.labels.emptyTitle,
             description: canModify
-              ? "Add an ELT number you use, or import the DMV ELT PDF list."
+              ? "Add an ELT number you use, or import a PDF or CSV list."
               : "No ELT numbers match your filters.",
             action: hasActiveFilters ? (
               <Button
@@ -355,11 +395,20 @@ export function EltsListPage({ embedded = false }: EltsListPageProps) {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={importMutation.isPending}
-                  onClick={() => fileRef.current?.click()}
+                  disabled={isImporting}
+                  onClick={() => pdfFileRef.current?.click()}
                 >
                   <FileUp className="h-4 w-4" />
                   {cfg.labels.importButton}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isImporting}
+                  onClick={() => csvFileRef.current?.click()}
+                >
+                  <FileUp className="h-4 w-4" />
+                  {cfg.labels.importCsvButton}
                 </Button>
                 <Button size="sm" asChild>
                   <Link to={cfg.newPath}>

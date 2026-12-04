@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
   Eye,
+  FilePlus2,
   Loader2,
   Pencil,
   ScanLine,
@@ -29,12 +30,14 @@ import {
 } from "@/components/data-table";
 import { ActiveStatusBadge } from "@/components/StatusBadge";
 import { CustomerFormFields } from "@/components/customers/CustomerFormFields";
+import { ManualScanCreateModal } from "@/components/scans/ManualScanCreateModal";
 import {
   customersService,
   customerDisplayName,
 } from "@/lib/api/services/customers";
 import {
   documentScansService,
+  getDocumentScanDisplayLabel,
   type ApiDocumentScanListItem,
 } from "@/lib/api/services/document-scans";
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
@@ -96,6 +99,7 @@ export function CustomerDetailPage() {
   const isEditing = search.mode === "edit" && canModify;
   const [confirmDel, setConfirmDel] = useState(false);
   const [confirmScanDel, setConfirmScanDel] = useState<ApiDocumentScanListItem | null>(null);
+  const [manualScanOpen, setManualScanOpen] = useState(false);
   const [scanPage, setScanPage] = useState(1);
   const [scanPageSize, setScanPageSize] = useState(10);
 
@@ -194,7 +198,7 @@ export function CustomerDetailPage() {
             params={{ id: row.id }}
             className="font-medium text-foreground underline-offset-2 hover:underline"
           >
-            {row.documentTypeLabel}
+            {getDocumentScanDisplayLabel(row.documentType, row.documentTypeLabel)}
           </Link>
         ),
       },
@@ -340,6 +344,7 @@ export function CustomerDetailPage() {
     .join(" · ");
 
   const highlights = [
+    { label: "Dealer number", value: dash(customer.dealerNumber) },
     { label: "Address", value: dash(customer.streetLine1) },
     { label: "City", value: dash(customer.city) },
     { label: "State", value: dash(customer.state) },
@@ -401,7 +406,7 @@ export function CustomerDetailPage() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold">Scans</h2>
               <Can route={scanModuleConfig.permissionRoute} action="modify">
-                <>
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={fileRef}
                     type="file"
@@ -420,6 +425,15 @@ export function CustomerDetailPage() {
                   />
                   <Button
                     size="sm"
+                    variant="outline"
+                    disabled={scanMutation.isPending}
+                    onClick={() => setManualScanOpen(true)}
+                  >
+                    <FilePlus2 className="h-4 w-4" />
+                    {scanModuleConfig.labels.createManualButton}
+                  </Button>
+                  <Button
+                    size="sm"
                     disabled={scanMutation.isPending}
                     onClick={() => fileRef.current?.click()}
                   >
@@ -430,7 +444,7 @@ export function CustomerDetailPage() {
                     )}
                     {scanMutation.isPending ? "Scanning…" : "Scan document"}
                   </Button>
-                </>
+                </div>
               </Can>
             </div>
 
@@ -457,17 +471,28 @@ export function CustomerDetailPage() {
               emptyState={{
                 title: "No scans for this customer",
                 description: canScanModify
-                  ? "Scan a REG 397 document to attach it to this customer."
+                  ? "Scan a document or create a form manually to attach it to this customer."
                   : "No scanned documents are linked yet.",
                 action: canScanModify ? (
-                  <Button
-                    size="sm"
-                    disabled={scanMutation.isPending}
-                    onClick={() => fileRef.current?.click()}
-                  >
-                    <ScanLine className="h-4 w-4" />
-                    Scan document
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={scanMutation.isPending}
+                      onClick={() => setManualScanOpen(true)}
+                    >
+                      <FilePlus2 className="h-4 w-4" />
+                      {scanModuleConfig.labels.createManualButton}
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={scanMutation.isPending}
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      <ScanLine className="h-4 w-4" />
+                      Scan document
+                    </Button>
+                  </div>
                 ) : undefined,
               }}
               rowActions={scanRowActions}
@@ -487,6 +512,14 @@ export function CustomerDetailPage() {
               }}
             />
           </div>
+        ) : null}
+
+        {canScanModify ? (
+          <ManualScanCreateModal
+            open={manualScanOpen}
+            onClose={() => setManualScanOpen(false)}
+            customerId={id}
+          />
         ) : null}
 
         {confirmDel ? (

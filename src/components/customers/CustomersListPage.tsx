@@ -74,16 +74,28 @@ export function CustomersListPage() {
         id: "number",
         header: "Customer",
         truncate: true,
-        width: "14%",
+        width: "12%",
         cell: (row) => (
           <span className="font-mono text-xs">{row.customerNumber}</span>
         ),
       },
       {
+        id: "dealerNumber",
+        header: "Dealer #",
+        truncate: true,
+        width: "12%",
+        cell: (row) =>
+          row.dealerNumber ? (
+            <span className="font-mono text-xs">{row.dealerNumber}</span>
+          ) : (
+            "—"
+          ),
+      },
+      {
         id: "phone",
         header: "Phone",
         truncate: true,
-        width: "14%",
+        width: "12%",
         cell: (row) => row.phone || "—",
       },
       {

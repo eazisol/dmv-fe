@@ -7,6 +7,7 @@ export interface ApiCustomerListItem {
   firstName: string;
   lastName: string;
   customerNumber: string;
+  dealerNumber?: string | null;
   phone: string | null;
   email: string | null;
   city: string | null;
@@ -20,6 +21,7 @@ export interface ApiCustomer {
   firstName: string;
   lastName: string;
   customerNumber: string;
+  dealerNumber?: string | null;
   phone: string | null;
   email: string | null;
   streetLine1: string | null;
@@ -39,6 +41,7 @@ export interface CreateCustomerPayload {
   firstName: string;
   lastName: string;
   customerNumber: string;
+  dealerNumber?: string | null;
   phone?: string | null;
   email?: string | null;
   streetLine1?: string | null;

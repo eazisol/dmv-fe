@@ -275,7 +275,24 @@ const reg397Schema = z
     lesseeCity: textField("Lessee city", 100),
     lesseeState: stateField("Lessee state"),
     lesseeZip: zipField("Lessee ZIP"),
+    purchaserAddresses: z
+      .array(
+        z
+          .object({
+            businessSelected: nullableBool,
+            residenceSelected: nullableBool,
+            address: textField("Address", 200),
+            aptSteNo: textField("Apt. / Ste. No.", 40),
+            city: textField("City", 100),
+            state: stateField("State"),
+            zip: zipField("ZIP"),
+          })
+          .passthrough(),
+      )
+      .nullable()
+      .optional(),
     passengerVehicleForHire: nullableBool,
+    passengerVehicleForHireNo: nullableBool,
     lienholderOrLegalOwner: textField("Lienholder / legal owner", 200),
     lienholderAddress: textField("Lienholder address", 200),
     electronicLienholderId: textField("Electronic lienholder ID", 40),
@@ -293,6 +310,7 @@ const reg397Schema = z
     odometerReading: numericField("Odometer reading", { allowDecimal: true }),
     odometerNotActualMileage: nullableBool,
     odometerExceedsMechanicalLimits: nullableBool,
+    odometerUponPurchaseInCalifornia: nullableBool,
     dealerNumber: textField("Dealer number", 40),
     sellerPermitNumber: textField("Seller's permit number", 40),
     odometerDate: dateField("Odometer date"),
@@ -567,6 +585,24 @@ function reg156ManualChoiceErrors(data: Record<string, unknown>): ScanFieldError
   return errors;
 }
 
+const reg343CoOwnerEntrySchema = z
+  .object({
+    name: textField("Co-owner name", 200),
+    driverLicenseOrId: textField("Co-owner DL / ID", 40),
+    driverLicenseState: stateField("Co-owner state"),
+    andOr: textField("AND / OR", 20),
+  })
+  .passthrough();
+
+const reg343CertifierEntrySchema = z
+  .object({
+    printedName: textField("Co-owner printed name", 200),
+    signaturePresent: nullableBool,
+    date: dateField("Co-owner certification date"),
+    telephoneOrEmail: textField("Co-owner telephone or email", 120),
+  })
+  .passthrough();
+
 const reg343Schema = z
   .object({
     vin: vinField("VIN / Hull ID"),
@@ -578,17 +614,29 @@ const reg343Schema = z
     bodyType: textField("Body type", 80),
     motorcycleEngineNumber: textField("Engine number", 40),
     vehicleType: textField("Type of vehicle", 80),
+    vehicleTypeAuto: nullableBool,
+    vehicleTypeCommercial: nullableBool,
+    vehicleTypeMotorcycle: nullableBool,
+    vehicleTypeOffHighway: nullableBool,
+    vehicleTypeTrailerCoach: nullableBool,
+    trailerCoachLengthInches: textField("Trailer coach length", 20),
+    trailerCoachWidthInches: textField("Trailer coach width", 20),
     forHire: nullableBool,
+    forHireNo: nullableBool,
     heavyCommercial: nullableBool,
+    heavyCommercialNo: nullableBool,
     numberOfAxles: numericField("Number of axles"),
     unladenWeight: numericField("Unladen weight", { allowDecimal: true }),
     weightActualOrEstimated: textField("Weight actual / estimated", 40),
+    weightActual: nullableBool,
+    weightEstimated: nullableBool,
     buyerFullName: textField("Owner name", 200),
     driverLicenseOrId: textField("Driver license / ID", 40),
-    driverLicenseState: stateField("DL state"),
+    driverLicenseState: stateField("State"),
     coOwnerName: textField("Co-owner / lessee", 200),
     coOwnerDriverLicenseOrId: textField("Co-owner DL / ID", 40),
     coOwnerAndOr: textField("AND / OR", 20),
+    coOwners: z.array(reg343CoOwnerEntrySchema).nullable().optional(),
     purchaserPhysicalAddress: textField("Physical address", 200),
     purchaserAptSteNo: textField("Apt. / Ste. No.", 40),
     purchaserCity: textField("City", 100),
@@ -597,32 +645,89 @@ const reg343Schema = z
     countyOfResidence: textField("County", 80),
     equipmentNumber: textField("Equipment #", 40),
     purchaserMailingAddress: textField("Mailing address", 200),
+    purchaserMailingAptSteNo: textField("Mailing apt", 40),
+    purchaserMailingCity: textField("Mailing city", 100),
+    purchaserMailingState: stateField("Mailing state"),
+    purchaserMailingZip: zipField("Mailing ZIP"),
     lesseeAddress: textField("Lessee address", 200),
-    trailerCoachLocation: textField("Trailer coach location", 200),
+    lesseeAptSteNo: textField("Lessee apt", 40),
+    lesseeCity: textField("Lessee city", 100),
+    lesseeState: stateField("Lessee state"),
+    lesseeZip: zipField("Lessee ZIP"),
+    trailerCoachLocation: textField("Trailer coach address", 200),
+    trailerCoachCity: textField("Trailer coach city", 100),
+    trailerCoachState: stateField("Trailer coach state"),
+    trailerCoachZip: zipField("Trailer coach ZIP"),
     legalOwnerName: textField("Legal owner name", 200),
     electronicLienholderId: textField("ELT ID", 40),
     legalOwnerAddress: textField("Legal owner address", 200),
+    legalOwnerAptSteNo: textField("Legal owner apt", 40),
     legalOwnerCity: textField("Legal owner city", 100),
     legalOwnerState: stateField("Legal owner state"),
     legalOwnerZip: zipField("Legal owner ZIP"),
+    legalOwnerMailingAddress: textField("Legal owner mailing address", 200),
+    legalOwnerMailingAptSteNo: textField("Legal owner mailing apt", 40),
+    legalOwnerMailingCity: textField("Legal owner mailing city", 100),
+    legalOwnerMailingState: stateField("Legal owner mailing state"),
+    legalOwnerMailingZip: zipField("Legal owner mailing ZIP"),
     odometerReading: numericField("Odometer reading", { allowDecimal: true }),
-    odometerContext: textField("Odometer context", 80),
-    odometerUnit: textField("Miles / km", 20),
+    odometerContext: textField("Odometer context", 120),
+    odometerUponPurchaseInCalifornia: nullableBool,
+    odometerAsOfThisDate: nullableBool,
+    odometerUnit: textField("Miles / km", 40),
+    odometerMiles: nullableBool,
+    odometerKilometers: nullableBool,
     odometerActualMileage: nullableBool,
     odometerNotActualMileage: nullableBool,
     odometerExceedsMechanicalLimits: nullableBool,
+    odometerDiscrepancyExplain: textField("Odometer discrepancy", 500),
     dateEnteredCalifornia: dateField("Date entered CA"),
     dateFirstOperatedCalifornia: dateField("Date first operated in CA"),
     dateBecameResident: dateField("Date became resident"),
     datePurchasedAcquired: dateField("Date purchased / acquired"),
     purchasedNewOrUsed: textField("New / used", 20),
+    purchasedNew: nullableBool,
+    purchasedUsed: nullableBool,
     purchasedInsideOrOutsideCa: textField("Inside / outside CA", 40),
+    purchasedInsideCa: nullableBool,
+    purchasedOutsideCa: nullableBool,
+    costPurchase: nullableBool,
     purchasePrice: moneyField("Purchase price"),
-    purchasedFrom: textField("Purchased from", 200),
+    costGift: nullableBool,
     giftValue: moneyField("Gift value"),
+    costStatementOfFacts: nullableBool,
+    costTrade: nullableBool,
     tradeValue: moneyField("Trade value"),
+    purchasedFrom: textField("Purchased from", 200),
+    purchasedFromDealer: nullableBool,
+    purchasedFromPrivateParty: nullableBool,
+    purchasedFromDismantler: nullableBool,
+    purchasedFromImmediateFamily: nullableBool,
+    giftRelationship: textField("Relationship", 80),
     bodyModifications: nullableBool,
+    bodyModificationsNo: nullableBool,
     revivedJunkOrSalvageCost: moneyField("Revived junk / salvage cost"),
+    outOfStateSalesTaxNa: nullableBool,
+    outOfStateSalesTaxYes: nullableBool,
+    outOfStateSalesTaxNo: nullableBool,
+    outOfStateSalesTaxAmount: moneyField("Out-of-state sales tax amount"),
+    outOfStateCommercialVehicle: nullableBool,
+    outOfStateNonCommercialAutomobile: nullableBool,
+    platesExpiredWillBeWere: nullableBool,
+    platesSurrenderedToCaDmv: nullableBool,
+    platesDestroyed: nullableBool,
+    platesRetained: nullableBool,
+    platesReturnedToIssuingState: nullableBool,
+    militaryActiveDuty: nullableBool,
+    militaryActiveDutyNo: nullableBool,
+    militaryLastLicensedActiveDuty: nullableBool,
+    militaryLastLicensedActiveDutyNo: nullableBool,
+    militaryStationedStateOrCountry: textField("Stationed state or country", 80),
+    ownerCertifierPrintedName: textField("Owner printed name", 200),
+    ownerCertifierSignaturePresent: nullableBool,
+    ownerCertifierDate: dateField("Owner certification date"),
+    ownerCertifierTelephoneOrEmail: textField("Owner telephone or email", 120),
+    coOwnerCertifiers: z.array(reg343CertifierEntrySchema).nullable().optional(),
     evidence: evidenceField,
   })
   .passthrough();
@@ -733,4 +838,77 @@ export function getScanRequiredFieldKeys(
   }
 
   return keys;
+}
+
+const KNOWN_SCAN_FIELD_ALIASES: Record<string, string> = {
+  vin: "vin",
+  vehiclevin: "vin",
+  dealernumber: "dealerNumber",
+  dealerid: "dealerNumber",
+  dealer_number: "dealerNumber",
+  dealer_id: "dealerNumber",
+};
+
+function normalizeScanFieldKey(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  const noPrefix = trimmed
+    .replace(/^(fields|reg51fields|reg227fields|reg262fields|reg156fields|reg343fields)\./i, "")
+    .replace(/^\$\./, "");
+  const compact = noPrefix.replace(/[_\-.\s]/g, "").toLowerCase();
+  if (KNOWN_SCAN_FIELD_ALIASES[compact]) return KNOWN_SCAN_FIELD_ALIASES[compact];
+  if (!noPrefix.includes(".")) {
+    return noPrefix.charAt(0).toLowerCase() + noPrefix.slice(1);
+  }
+  const leaf = noPrefix.split(".").pop() ?? noPrefix;
+  return leaf.charAt(0).toLowerCase() + leaf.slice(1);
+}
+
+function messageFromUnknown(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const msg = messageFromUnknown(item);
+      if (msg) return msg;
+    }
+    return null;
+  }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    return messageFromUnknown(obj.message ?? obj.error ?? obj.title);
+  }
+  return null;
+}
+
+/**
+ * Map backend validation / uniqueness errors onto scan field keys.
+ * Supports common ASP.NET / envelope shapes without inventing uniqueness client-side.
+ */
+export function parseScanApiFieldErrors(err: unknown): ScanFieldErrors {
+  const details =
+    err && typeof err === "object" && "details" in err
+      ? (err as { details?: unknown }).details
+      : err;
+  if (!details || typeof details !== "object") return {};
+
+  const root = details as Record<string, unknown>;
+  const bag =
+    (root.errors as unknown) ??
+    root.fieldErrors ??
+    root.Fields ??
+    root.validationErrors ??
+    (root.data && typeof root.data === "object"
+      ? (root.data as Record<string, unknown>).errors
+      : undefined);
+
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return {};
+
+  const fieldErrors: ScanFieldErrors = {};
+  for (const [rawKey, rawValue] of Object.entries(bag as Record<string, unknown>)) {
+    const key = normalizeScanFieldKey(rawKey);
+    const message = messageFromUnknown(rawValue);
+    if (!key || !message || fieldErrors[key]) continue;
+    fieldErrors[key] = message;
+  }
+  return fieldErrors;
 }

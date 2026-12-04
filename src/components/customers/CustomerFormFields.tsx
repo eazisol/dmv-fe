@@ -35,6 +35,16 @@ export function CustomerFormFields({
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <TextField<CustomerFormValues>
+          name="dealerNumber"
+          label="Dealer number"
+          placeholder="Optional"
+          maxLength={40}
+          disabled={disabled}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         <PhoneNumberField<CustomerFormValues>
           name="phone"
           label="Phone"

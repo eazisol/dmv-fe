@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FilePlus2, Loader2, Pencil, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,10 +23,20 @@ import {
   SearchableSelect,
   type SearchableSelectOption,
 } from "@/components/form";
+import { ManualScanCreateModal } from "@/components/scans/ManualScanCreateModal";
+import { ScanBatchProgressPanel } from "@/components/scans/ScanBatchProgressPanel";
 import { scanModuleConfig as cfg } from "@/lib/scan-module";
 import {
   DOCUMENT_SCAN_TYPE_OPTIONS,
+  clearStoredActiveBatchId,
   documentScansService,
+  formatScanListReference,
+  getDocumentScanDisplayLabel,
+  getStoredActiveBatchId,
+  isDocumentScanBatchInProgress,
+  isDocumentScanBatchTerminal,
+  rememberScanDisplayReferences,
+  setStoredActiveBatchId,
   type ApiDocumentScanListItem,
 } from "@/lib/api/services/document-scans";
 import {
@@ -36,8 +46,10 @@ import {
 import { notifyApiError, type ApiError } from "@/lib/api/axios";
 import { DROPDOWN_FETCH_SIZE } from "@/lib/dropdown-fetch";
 import { formatDateTime } from "@/lib/module-ui";
-import { createManualScanSchema } from "@/lib/scan-form-validation";
 import { cn } from "@/lib/utils";
+
+const SCAN_FILE_ACCEPT =
+  ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg";
 
 async function fetchCustomerFilterOptions(search: string): Promise<SearchableSelectOption[]> {
   const res = await customersService.list({
@@ -136,6 +148,7 @@ export function ScansListPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const completedBatchToastRef = useRef<string | null>(null);
   const canModify = usePermission({ route: cfg.permissionRoute, action: "modify" });
   const canDelete = usePermission({ route: cfg.permissionRoute, action: "delete" });
   const [page, setPage] = useState(1);
@@ -145,12 +158,8 @@ export function ScansListPage() {
   const [customerLabel, setCustomerLabel] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<ApiDocumentScanListItem | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
-  const [manualDocumentType, setManualDocumentType] = useState<string>(
-    DOCUMENT_SCAN_TYPE_OPTIONS[0]?.value ?? "",
-  );
-  const [manualDocumentTypeInvalid, setManualDocumentTypeInvalid] = useState(false);
-  const [manualCustomerId, setManualCustomerId] = useState("");
-  const [manualCustomerLabel, setManualCustomerLabel] = useState<string | null>(null);
+  const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
+  const [batchPanelVisible, setBatchPanelVisible] = useState(false);
   const { searchInput, setSearchInput, search, clearSearch } = useDebouncedSearch({
     onPageReset: () => setPage(1),
   });
@@ -174,38 +183,140 @@ export function ScansListPage() {
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? Math.max(1, Math.ceil(totalCount / pageSize) || 1);
 
-  const scanMutation = useMutation({
-    mutationFn: (file: File) => documentScansService.scan(file),
-    onSuccess: (res) => {
-      toast.success(res.message || "Document scanned");
-      queryClient.invalidateQueries({ queryKey: cfg.queryKey });
-      const id = res.data?.id;
-      if (id) {
-        navigate({ to: "/scans/$id", params: { id } });
+  const referenceById = useMemo(() => {
+    const map = new Map<string, string>();
+    rows.forEach((row, index) => {
+      const ordinal = (page - 1) * pageSize + index + 1;
+      map.set(row.id, formatScanListReference(ordinal));
+    });
+    return map;
+  }, [rows, page, pageSize]);
+
+  useEffect(() => {
+    rememberScanDisplayReferences(
+      rows.map((row, index) => ({
+        id: row.id,
+        ordinal: (page - 1) * pageSize + index + 1,
+      })),
+    );
+  }, [rows, page, pageSize]);
+
+  // Resume in-progress batch after tab reopen (prefer server active, else localStorage).
+  useEffect(() => {
+    let cancelled = false;
+
+    async function resumeActiveBatch() {
+      try {
+        const activeRes = await documentScansService.getActiveBatch();
+        const active = activeRes.data;
+        if (cancelled) return;
+        if (active?.batchId && isDocumentScanBatchInProgress(active.status)) {
+          setActiveBatchId(active.batchId);
+          setStoredActiveBatchId(active.batchId);
+          queryClient.setQueryData([...cfg.queryKey, "batch", active.batchId], active);
+          setBatchPanelVisible(true);
+          completedBatchToastRef.current = null;
+          return;
+        }
+      } catch {
+        /* active endpoint optional; fall through to stored id */
       }
+
+      const storedId = getStoredActiveBatchId();
+      if (!storedId || cancelled) return;
+
+      try {
+        const storedRes = await documentScansService.getBatch(storedId);
+        if (cancelled) return;
+        const batch = storedRes.data;
+        if (batch?.batchId && isDocumentScanBatchInProgress(batch.status)) {
+          setActiveBatchId(batch.batchId);
+          queryClient.setQueryData([...cfg.queryKey, "batch", batch.batchId], batch);
+          setBatchPanelVisible(true);
+          completedBatchToastRef.current = null;
+          return;
+        }
+        clearStoredActiveBatchId();
+        if (batch?.batchId && isDocumentScanBatchTerminal(batch.status)) {
+          // Show last result without re-toasting / re-invalidating.
+          completedBatchToastRef.current = batch.batchId;
+          setActiveBatchId(batch.batchId);
+          queryClient.setQueryData([...cfg.queryKey, "batch", batch.batchId], batch);
+          setBatchPanelVisible(true);
+        }
+      } catch {
+        clearStoredActiveBatchId();
+      }
+    }
+
+    void resumeActiveBatch();
+    return () => {
+      cancelled = true;
+    };
+  }, [queryClient]);
+
+  const { data: batchProgress } = useQuery({
+    queryKey: [...cfg.queryKey, "batch", activeBatchId],
+    queryFn: async () => {
+      if (!activeBatchId) return null;
+      return (await documentScansService.getBatch(activeBatchId)).data;
+    },
+    enabled: Boolean(activeBatchId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return isDocumentScanBatchInProgress(status) ? 2000 : false;
     },
   });
 
-  const createManualMutation = useMutation({
-    mutationFn: () =>
-      documentScansService.createManual({
-        documentType: manualDocumentType,
-        customerId: manualCustomerId || undefined,
-      }),
+  const batchBusy = isDocumentScanBatchInProgress(batchProgress?.status);
+
+  useEffect(() => {
+    if (!batchProgress || !activeBatchId) return;
+    if (!isDocumentScanBatchTerminal(batchProgress.status)) return;
+    if (completedBatchToastRef.current === activeBatchId) return;
+
+    completedBatchToastRef.current = activeBatchId;
+    clearStoredActiveBatchId();
+
+    const succeeded = batchProgress.successCount ?? 0;
+    const failed = batchProgress.failedCount ?? 0;
+    if (batchProgress.status === "Failed") {
+      toast.error(
+        failed > 0
+          ? `Batch failed: ${failed} file${failed === 1 ? "" : "s"} failed`
+          : "Batch failed",
+      );
+    } else if (failed > 0) {
+      toast.message(`${succeeded} succeeded, ${failed} failed`);
+    } else {
+      toast.success(
+        succeeded === 1
+          ? "1 file scanned successfully"
+          : `${succeeded} files scanned successfully`,
+      );
+    }
+
+    void queryClient.invalidateQueries({ queryKey: cfg.queryKey });
+  }, [activeBatchId, batchProgress, queryClient]);
+
+  const batchMutation = useMutation({
+    mutationFn: (files: File[]) => documentScansService.createBatch(files),
     onSuccess: (res) => {
-      toast.success(res.message || "Form created");
-      queryClient.invalidateQueries({ queryKey: cfg.queryKey });
-      setManualOpen(false);
-      setManualCustomerId("");
-      setManualCustomerLabel(null);
-      const id = res.data?.id;
-      if (id) {
-        navigate({
-          to: "/scans/$id",
-          params: { id },
-          search: { mode: "edit" },
-        });
+      const batch = res.data;
+      if (!batch?.batchId) {
+        toast.error("Batch upload did not return a batch id");
+        return;
       }
+      completedBatchToastRef.current = null;
+      setActiveBatchId(batch.batchId);
+      setStoredActiveBatchId(batch.batchId);
+      setBatchPanelVisible(true);
+      queryClient.setQueryData([...cfg.queryKey, "batch", batch.batchId], batch);
+      if (isDocumentScanBatchTerminal(batch.status)) {
+        // Completion effect handles toast + list refresh.
+        return;
+      }
+      toast.message(res.message || `Uploading ${batch.totalFiles} file(s)…`);
     },
   });
 
@@ -218,24 +329,46 @@ export function ScansListPage() {
     },
   });
 
+  const uploadBusy = batchMutation.isPending || batchBusy;
+
   function openManualCreate() {
-    setManualDocumentType(DOCUMENT_SCAN_TYPE_OPTIONS[0]?.value ?? "");
-    setManualDocumentTypeInvalid(false);
-    setManualCustomerId("");
-    setManualCustomerLabel(null);
     setManualOpen(true);
+  }
+
+  function dismissBatchPanel() {
+    setBatchPanelVisible(false);
+    if (!batchBusy) {
+      setActiveBatchId(null);
+      clearStoredActiveBatchId();
+    }
+  }
+
+  async function handleFilesSelected(fileList: FileList | null) {
+    const files = fileList ? Array.from(fileList) : [];
+    if (!files.length) return;
+
+    if (uploadBusy) {
+      toast.message("A scan batch is already in progress. Wait for it to finish.");
+      return;
+    }
+
+    try {
+      await batchMutation.mutateAsync(files);
+    } catch (err) {
+      notifyApiError(err, "Failed to start scan batch");
+    }
   }
 
   const columns = useMemo<DataTableColumn<ApiDocumentScanListItem>[]>(
     () => [
       {
         id: "form",
-        header: "Form",
-        width: "7.5rem",
-        accessor: (row) => row.documentType,
+        header: "Reference",
+        width: "8.5rem",
+        accessor: (row) => referenceById.get(row.id) ?? "SCN",
         cell: (row) => (
           <span className="inline-flex items-center rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-foreground">
-            {row.documentType || "—"}
+            {referenceById.get(row.id) ?? "SCN"}
           </span>
         ),
       },
@@ -244,14 +377,15 @@ export function ScansListPage() {
         header: "Document",
         truncate: true,
         width: "22%",
-        accessor: (row) => row.documentTypeLabel,
+        accessor: (row) =>
+          getDocumentScanDisplayLabel(row.documentType, row.documentTypeLabel),
         cell: (row) => (
           <Link
             to="/scans/$id"
             params={{ id: row.id }}
             className="font-medium text-foreground underline-offset-2 hover:underline"
           >
-            {row.documentTypeLabel}
+            {getDocumentScanDisplayLabel(row.documentType, row.documentTypeLabel)}
           </Link>
         ),
       },
@@ -302,7 +436,7 @@ export function ScansListPage() {
         cell: (row) => formatDateTime(row.createdDate),
       },
     ],
-    [],
+    [referenceById],
   );
 
   const rowActions = useMemo<DataTableRowAction<ApiDocumentScanListItem>[]>(
@@ -358,23 +492,19 @@ export function ScansListPage() {
                 <input
                   ref={fileRef}
                   type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                  multiple
+                  accept={SCAN_FILE_ACCEPT}
                   className="hidden"
                   onChange={async (event) => {
-                    const file = event.target.files?.[0];
+                    const files = event.target.files;
                     event.target.value = "";
-                    if (!file) return;
-                    try {
-                      await scanMutation.mutateAsync(file);
-                    } catch (err) {
-                      notifyApiError(err, "Failed to scan document");
-                    }
+                    await handleFilesSelected(files);
                   }}
                 />
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={scanMutation.isPending || createManualMutation.isPending}
+                  disabled={batchMutation.isPending}
                   onClick={openManualCreate}
                 >
                   <FilePlus2 className="h-4 w-4" />
@@ -382,20 +512,35 @@ export function ScansListPage() {
                 </Button>
                 <Button
                   size="sm"
-                  disabled={scanMutation.isPending || createManualMutation.isPending}
-                  onClick={() => fileRef.current?.click()}
+                  disabled={uploadBusy}
+                  onClick={() => {
+                    if (batchBusy) {
+                      toast.message(
+                        "A scan batch is already in progress. Wait for it to finish.",
+                      );
+                      return;
+                    }
+                    fileRef.current?.click();
+                  }}
                 >
-                  {scanMutation.isPending ? (
+                  {uploadBusy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <ScanLine className="h-4 w-4" />
                   )}
-                  {scanMutation.isPending ? "Scanning…" : cfg.labels.addButton}
+                  {uploadBusy ? "Scanning…" : cfg.labels.addButton}
                 </Button>
               </>
             </Can>
           }
         />
+
+        {batchPanelVisible && batchProgress ? (
+          <ScanBatchProgressPanel
+            batch={batchProgress}
+            onDismiss={dismissBatchPanel}
+          />
+        ) : null}
 
         <DataTable
           columns={columns}
@@ -446,7 +591,7 @@ export function ScansListPage() {
             description: hasActiveFilters
               ? "No scans match your search or filters."
               : canModify
-                ? "Scan a form PDF/image, or create one manually and fill fields yourself (REG 397 / 51 / 227 / 262 / 156 / 343)."
+                ? "Scan a form PDF/image, or create one manually and fill fields yourself."
                 : "No scans match your filters.",
             action: hasActiveFilters ? (
               <Button variant="outline" size="sm" onClick={clearFilters}>
@@ -457,7 +602,7 @@ export function ScansListPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={scanMutation.isPending || createManualMutation.isPending}
+                  disabled={batchMutation.isPending}
                   onClick={openManualCreate}
                 >
                   <FilePlus2 className="h-4 w-4" />
@@ -465,8 +610,16 @@ export function ScansListPage() {
                 </Button>
                 <Button
                   size="sm"
-                  disabled={scanMutation.isPending || createManualMutation.isPending}
-                  onClick={() => fileRef.current?.click()}
+                  disabled={uploadBusy}
+                  onClick={() => {
+                    if (batchBusy) {
+                      toast.message(
+                        "A scan batch is already in progress. Wait for it to finish.",
+                      );
+                      return;
+                    }
+                    fileRef.current?.click();
+                  }}
                 >
                   <ScanLine className="h-4 w-4" />
                   {cfg.labels.addButton}
@@ -491,128 +644,10 @@ export function ScansListPage() {
           }}
         />
 
-        {manualOpen ? (
-          <div
-            className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
-            onClick={() => {
-              if (!createManualMutation.isPending) setManualOpen(false);
-            }}
-          >
-            <div
-              className="w-full max-w-md rounded-lg border bg-card p-6"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <h3 className="font-display text-lg font-semibold">Create form manually</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Choose a document type to open an empty form you can fill without scanning.
-              </p>
-              <div className="mt-4 space-y-3">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium" htmlFor="manual-document-type">
-                    Document type
-                    <span className="ml-0.5 text-destructive" aria-hidden>
-                      *
-                    </span>
-                  </label>
-                  <Select
-                    value={manualDocumentType}
-                    onValueChange={(value) => {
-                      setManualDocumentType(value);
-                      setManualDocumentTypeInvalid(false);
-                    }}
-                    disabled={createManualMutation.isPending}
-                  >
-                    <SelectTrigger
-                      id="manual-document-type"
-                      aria-invalid={manualDocumentTypeInvalid || undefined}
-                      className={cn(
-                        "h-9 w-full",
-                        manualDocumentTypeInvalid &&
-                          "border-destructive focus:ring-destructive",
-                      )}
-                    >
-                      <SelectValue placeholder="Select form type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DOCUMENT_SCAN_TYPE_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Customer (optional)</label>
-                  <SearchableSelect
-                    value={manualCustomerId}
-                    onValueChange={(value) => {
-                      if (!value) {
-                        setManualCustomerId("");
-                        setManualCustomerLabel(null);
-                      }
-                    }}
-                    onSelect={(option) => {
-                      setManualCustomerId(option.value);
-                      setManualCustomerLabel(option.label);
-                    }}
-                    queryKey={["customers", "scan-manual-create"]}
-                    fetchOptions={fetchCustomerFilterOptions}
-                    selectedLabel={manualCustomerLabel}
-                    emptyOption={{ value: "", label: "No customer" }}
-                    placeholder="No customer"
-                    searchPlaceholder="Search customers…"
-                    aria-label="Optional customer"
-                    className="w-full"
-                    clearable={Boolean(manualCustomerId)}
-                    clearLabel="No customer"
-                    disabled={createManualMutation.isPending}
-                  />
-                </div>
-              </div>
-              <div className="mt-6 flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setManualOpen(false)}
-                  disabled={createManualMutation.isPending}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={createManualMutation.isPending}
-                  onClick={async () => {
-                    const parsed = createManualScanSchema.safeParse({
-                      documentType: manualDocumentType,
-                      customerId: manualCustomerId || undefined,
-                    });
-                    if (!parsed.success) {
-                      setManualDocumentTypeInvalid(true);
-                      toast.error(
-                        parsed.error.issues[0]?.message || "Select a document type",
-                        { id: "form-validation" },
-                      );
-                      return;
-                    }
-                    try {
-                      await createManualMutation.mutateAsync();
-                    } catch (err) {
-                      notifyApiError(err, "Failed to create form");
-                    }
-                  }}
-                >
-                  {createManualMutation.isPending ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-                  ) : (
-                    <FilePlus2 className="mr-1 h-4 w-4" />
-                  )}
-                  {createManualMutation.isPending ? "Creating…" : "Create & edit"}
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        <ManualScanCreateModal
+          open={manualOpen}
+          onClose={() => setManualOpen(false)}
+        />
 
         {confirmDel ? (
           <div

@@ -41,6 +41,7 @@ import { Route as EltsIdRouteImport } from './routes/elts.$id'
 import { Route as EltsNewRouteImport } from './routes/elts.new'
 import { Route as ScansIndexRouteImport } from './routes/scans.index'
 import { Route as ScansIdRouteImport } from './routes/scans.$id'
+import { Route as ScansNewRouteImport } from './routes/scans.new'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsEmailSmtpRouteImport } from './routes/settings.email-smtp'
 import { Route as SettingsRolePermissionsRouteImport } from './routes/settings.role-permissions'
@@ -216,6 +217,11 @@ const ScansIdRoute = ScansIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ScansRoute,
 } as any)
+const ScansNewRoute = ScansNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => ScansRoute,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -316,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/elts/$id': typeof EltsIdRoute
   '/elts/new': typeof EltsNewRoute
   '/scans/$id': typeof ScansIdRoute
+  '/scans/new': typeof ScansNewRoute
   '/settings/email-smtp': typeof SettingsEmailSmtpRoute
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
   '/settings/roles': typeof SettingsRolesRoute
@@ -356,6 +363,7 @@ export interface FileRoutesByTo {
   '/elts/$id': typeof EltsIdRoute
   '/elts/new': typeof EltsNewRoute
   '/scans/$id': typeof ScansIdRoute
+  '/scans/new': typeof ScansNewRoute
   '/settings/email-smtp': typeof SettingsEmailSmtpRoute
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
   '/settings/roles': typeof SettingsRolesRoute
@@ -405,6 +413,7 @@ export interface FileRoutesById {
   '/elts/$id': typeof EltsIdRoute
   '/elts/new': typeof EltsNewRoute
   '/scans/$id': typeof ScansIdRoute
+  '/scans/new': typeof ScansNewRoute
   '/settings/email-smtp': typeof SettingsEmailSmtpRoute
   '/settings/role-permissions': typeof SettingsRolePermissionsRoute
   '/settings/roles': typeof SettingsRolesRoute
@@ -455,6 +464,7 @@ export interface FileRouteTypes {
     | '/elts/$id'
     | '/elts/new'
     | '/scans/$id'
+    | '/scans/new'
     | '/settings/email-smtp'
     | '/settings/role-permissions'
     | '/settings/roles'
@@ -495,6 +505,7 @@ export interface FileRouteTypes {
     | '/elts/$id'
     | '/elts/new'
     | '/scans/$id'
+    | '/scans/new'
     | '/settings/email-smtp'
     | '/settings/role-permissions'
     | '/settings/roles'
@@ -543,6 +554,7 @@ export interface FileRouteTypes {
     | '/elts/$id'
     | '/elts/new'
     | '/scans/$id'
+    | '/scans/new'
     | '/settings/email-smtp'
     | '/settings/role-permissions'
     | '/settings/roles'
@@ -813,6 +825,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScansIdRouteImport
       parentRoute: typeof ScansRoute
     }
+    '/scans/new': {
+      id: '/scans/new'
+      path: '/new'
+      fullPath: '/scans/new'
+      preLoaderRoute: typeof ScansNewRouteImport
+      parentRoute: typeof ScansRoute
+    }
     '/settings/': {
       id: '/settings/'
       path: '/'
@@ -960,11 +979,13 @@ const EltsRouteWithChildren = EltsRoute._addFileChildren(EltsRouteChildren)
 
 interface ScansRouteChildren {
   ScansIdRoute: typeof ScansIdRoute
+  ScansNewRoute: typeof ScansNewRoute
   ScansIndexRoute: typeof ScansIndexRoute
 }
 
 const ScansRouteChildren: ScansRouteChildren = {
   ScansIdRoute: ScansIdRoute,
+  ScansNewRoute: ScansNewRoute,
   ScansIndexRoute: ScansIndexRoute,
 }
 

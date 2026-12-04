@@ -41,6 +41,7 @@ export type CustomerFormValues = {
   firstName: string;
   lastName: string;
   customerNumber: string;
+  dealerNumber: string;
   phone: string;
   email: string;
   streetLine1: string;
@@ -56,6 +57,7 @@ export const emptyCustomerFormValues: CustomerFormValues = {
   firstName: "",
   lastName: "",
   customerNumber: "",
+  dealerNumber: "",
   phone: "",
   email: "",
   streetLine1: "",
@@ -82,6 +84,7 @@ export const customerFormSchema = z.object({
     .string()
     .trim()
     .max(80, "Customer number must be at most 80 characters"),
+  dealerNumber: maxLen("Dealer number", 40),
   phone: phoneField,
   email: emailField,
   streetLine1: maxLen("Address", 200),
@@ -109,6 +112,7 @@ export function toCreateCustomerPayload(values: CustomerFormValues): CreateCusto
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
     customerNumber: resolveCustomerNumber(values.customerNumber),
+    dealerNumber: emptyToNull(values.dealerNumber),
     phone: emptyToNull(values.phone),
     email: emptyToNull(values.email),
     streetLine1: emptyToNull(values.streetLine1),
@@ -130,6 +134,7 @@ export function customerToFormValues(customer: ApiCustomer): CustomerFormValues 
     firstName: customer.firstName ?? "",
     lastName: customer.lastName ?? "",
     customerNumber: customer.customerNumber ?? "",
+    dealerNumber: customer.dealerNumber ?? "",
     phone: customer.phone ?? "",
     email: customer.email ?? "",
     streetLine1: customer.streetLine1 ?? "",
